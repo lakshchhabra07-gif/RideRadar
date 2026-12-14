@@ -10,7 +10,7 @@ import org.junit.Test;
 import com.rideradar.util.PasswordUtil;
 
 /**
- * Unit tests verifying SHA-256 password hashing and credential verification.
+ * Unit tests verifying BCrypt password hashing and credential verification.
  */
 public class PasswordUtilTest {
 
@@ -20,7 +20,8 @@ public class PasswordUtilTest {
         String hash = PasswordUtil.hashPassword(plain);
 
         assertNotNull(hash);
-        assertEquals(64, hash.length()); // SHA-256 is 64 hex characters
+        assertEquals(60, hash.length()); // BCrypt hashes are 60 characters.
+        assertTrue(hash.startsWith("$2a$") || hash.startsWith("$2b$") || hash.startsWith("$2y$"));
     }
 
     @Test
@@ -30,5 +31,14 @@ public class PasswordUtilTest {
 
         assertTrue(PasswordUtil.verifyPassword(plain, hash));
         assertFalse(PasswordUtil.verifyPassword("wrongPassword", hash));
+    }
+
+    @Test
+    public void differentSaltsProduceDifferentHashes() {
+        String first = PasswordUtil.hashPassword("samePassword");
+        String second = PasswordUtil.hashPassword("samePassword");
+        assertFalse(first.equals(second));
+        assertTrue(PasswordUtil.verifyPassword("samePassword", first));
+        assertTrue(PasswordUtil.verifyPassword("samePassword", second));
     }
 }

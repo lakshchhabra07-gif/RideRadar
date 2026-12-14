@@ -29,7 +29,7 @@ In urban Indian centers (Delhi-NCR, Bengaluru, Mumbai, Hyderabad), millions of c
 - **Smart Recommendations:** Automatically compute commuter savings and assign actionable badges (**"Cheapest"**, **"Fastest"**, **"Popular Choice"**).
 
 ### Realistic Scope Boundaries
-- **In Scope:** Algorithmic fare calculation, peak surge detection, vehicle category filtering, comparison rankings, user registration/login with SHA-256 encryption, search history persistence, and simulated deep-link booking.
+- **In Scope:** Algorithmic fare calculation, peak surge detection, vehicle category filtering, comparison rankings, user registration/login with BCrypt hashing, search history persistence, and simulated deep-link booking.
 - **Out of Scope:** Actual financial payment processing, real-time vehicle GPS dispatching, and driver-side management.
 
 ---
@@ -126,7 +126,7 @@ CREATE TABLE ride_searches (
     pickup_location VARCHAR(255) NOT NULL,
     drop_location VARCHAR(255) NOT NULL,
     distance_km DECIMAL(6,2) NOT NULL,
-    estimated_duration_min INT NOT NULL,
+    estimated_time_min INT NOT NULL,
     vehicle_type VARCHAR(50) NOT NULL DEFAULT 'ALL',
     search_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL
@@ -141,7 +141,7 @@ CREATE TABLE fare_estimates (
     base_fare DECIMAL(8,2) NOT NULL,
     surge_multiplier DECIMAL(4,2) DEFAULT 1.00,
     total_fare DECIMAL(8,2) NOT NULL,
-    estimated_time_min INT NOT NULL,
+    estimated_duration_min INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (search_id) REFERENCES ride_searches(search_id) ON DELETE CASCADE,
     FOREIGN KEY (provider_id) REFERENCES ride_providers(provider_id) ON DELETE CASCADE

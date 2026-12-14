@@ -8,6 +8,8 @@ import java.util.List;
 import com.rideradar.dao.FareDAO;
 import com.rideradar.dao.ProviderDAO;
 import com.rideradar.dao.SearchDAO;
+import com.rideradar.config.DBConnection;
+import com.rideradar.exception.DatabaseException;
 import com.rideradar.exception.ValidationException;
 import com.rideradar.model.FareEstimate;
 import com.rideradar.model.RideProvider;
@@ -65,7 +67,7 @@ public class FareService {
      * @return RideSearch result containing all ranked FareEstimate items
      * @throws ValidationException if inputs are invalid
      */
-    public RideSearch compareFares(Integer userId, String pickup, String drop, double distanceKm, String categoryStr, double customSurge) throws ValidationException {
+    public RideSearch compareFares(Integer userId, String pickup, String drop, double distanceKm, String categoryStr, double customSurge) throws ValidationException, DatabaseException {
         if (pickup == null || pickup.trim().isEmpty()) {
             throw new ValidationException("Pickup location cannot be empty.");
         }
@@ -107,7 +109,7 @@ public class FareService {
         double surgeMultiplier = (customSurge >= 1.0) ? customSurge : calculateAutoSurge();
         surgeMultiplier = Math.round(surgeMultiplier * 100.0) / 100.0;
 
-        // 3. Create and save Search record in MySQL
+        // 3. Prepare the search record. Persistence occurs below in one transaction.
         RideSearch search = new RideSearch(pickup.trim(), drop.trim(), distanceKm, estimatedDurationMin, category.name());
         search.setUserId(userId);
         search.setCustomDistance(isUserDistance);
@@ -116,46 +118,63 @@ public class FareService {
         search.setDropCoordinates(dropCoords);
         search.setRouteGeometry(routeGeometry);
 
-        int searchId = searchDAO.saveSearch(search);
-        search.setSearchId(searchId);
-
-        // 4. Fetch providers (Uber, Ola, Rapido)
-        List<RideProvider> providers = providerDAO.getActiveProviders();
-
-        // 5. Calculate estimates across providers and categories using corrected distance
-        List<FareEstimate> estimates = new ArrayList<>();
-
-        if (category == VehicleCategory.ALL) {
-            VehicleCategory[] categoriesToCompare = {
-                VehicleCategory.BIKE,
-                VehicleCategory.AUTO,
-                VehicleCategory.CAB_ECONOMY,
-                VehicleCategory.CAB_PREMIUM
-            };
-
-            for (VehicleCategory cat : categoriesToCompare) {
-                for (RideProvider provider : providers) {
-                    FareCalculator calculator = FareCalculatorFactory.getCalculator(provider.getProviderName());
-                    FareEstimate estimate = calculator.calculate(provider, distanceKm, estimatedDurationMin, cat, surgeMultiplier);
-                    estimates.add(estimate);
+        List<FareEstimate> estimates;
+        try (java.sql.Connection con = DBConnection.getConnection()) {
+            if (con == null) {
+                // Preserve the existing offline/demo behavior without inventing a database ID.
+                estimates = calculateEstimates(providerDAO.getDefaultProviders(), category, distanceKm, estimatedDurationMin, surgeMultiplier);
+            } else {
+                boolean originalAutoCommit = con.getAutoCommit();
+                con.setAutoCommit(false);
+                try {
+                    List<RideProvider> providers = providerDAO.getActiveProviders(con);
+                    estimates = calculateEstimates(providers, category, distanceKm, estimatedDurationMin, surgeMultiplier);
+                    int searchId = searchDAO.saveSearch(con, search);
+                    if (searchId <= 0) {
+                        throw new java.sql.SQLException("Search insert did not return a generated ID");
+                    }
+                    fareDAO.saveAllFareEstimates(con, searchId, estimates);
+                    con.commit();
+                    search.setSearchId(searchId);
+                } catch (java.sql.SQLException e) {
+                    try {
+                        con.rollback();
+                    } catch (java.sql.SQLException rollbackFailure) {
+                        e.addSuppressed(rollbackFailure);
+                    }
+                    throw new DatabaseException("Could not persist search and fare estimates atomically.", e);
+                } finally {
+                    con.setAutoCommit(originalAutoCommit);
                 }
             }
-        } else {
-            for (RideProvider provider : providers) {
-                FareCalculator calculator = FareCalculatorFactory.getCalculator(provider.getProviderName());
-                FareEstimate estimate = calculator.calculate(provider, distanceKm, estimatedDurationMin, category, surgeMultiplier);
-                estimates.add(estimate);
-            }
+        } catch (java.sql.SQLException e) {
+            throw new DatabaseException("Could not manage the database connection.", e);
         }
-
-        // 6. Apply smart badges using Java Collections & Comparators
-        assignSmartBadges(estimates);
-
-        // 7. Persist generated estimates in DB
-        fareDAO.saveAllFareEstimates(searchId, estimates);
 
         search.setEstimates(estimates);
         return search;
+    }
+
+    private List<FareEstimate> calculateEstimates(List<RideProvider> providers,
+                                                    VehicleCategory category,
+                                                    double distanceKm,
+                                                    int estimatedDurationMin,
+                                                    double surgeMultiplier) {
+        List<FareEstimate> estimates = new ArrayList<>();
+        VehicleCategory[] categories = category == VehicleCategory.ALL
+                ? new VehicleCategory[] { VehicleCategory.BIKE, VehicleCategory.AUTO,
+                    VehicleCategory.CAB_ECONOMY, VehicleCategory.CAB_PREMIUM }
+                : new VehicleCategory[] { category };
+
+        for (VehicleCategory currentCategory : categories) {
+            for (RideProvider provider : providers) {
+                FareCalculator calculator = FareCalculatorFactory.getCalculator(provider.getProviderName());
+                estimates.add(calculator.calculate(provider, distanceKm, estimatedDurationMin,
+                        currentCategory, surgeMultiplier));
+            }
+        }
+        assignSmartBadges(estimates);
+        return estimates;
     }
 
     /**

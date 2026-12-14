@@ -17,7 +17,6 @@ public class DBConnection {
     // Default configuration with fallback (with 2-second connection timeout to prevent startup hangs)
     private static final String DEFAULT_URL = 
         "jdbc:mysql://localhost:3306/rideradar_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&connectTimeout=2000&socketTimeout=2000";
-    private static final String DEFAULT_USER = "root";
 
     /**
      * Retrieve database URL from environment variable DB_URL, or use default.
@@ -32,24 +31,16 @@ public class DBConnection {
      */
     private static String getUser() {
         String envUser = System.getenv("DB_USER");
-        return (envUser != null && !envUser.trim().isEmpty()) ? envUser : DEFAULT_USER;
+        return envUser;
     }
 
     /**
      * Retrieve database password from environment variable DB_PASSWORD.
-     * If not provided in environment, checks DB_PASS or uses default development password.
+     * No password fallback is used; credentials must come from the environment.
      */
     private static String getPassword() {
         String envPass = System.getenv("DB_PASSWORD");
-        if (envPass != null) {
-            return envPass;
-        }
-        String envPassAlt = System.getenv("DB_PASS");
-        if (envPassAlt != null) {
-            return envPassAlt;
-        }
-        // Fallback for local development if environment variable is not explicitly set
-        return "lakshrootQL18.";
+        return envPass;
     }
 
     /**
@@ -62,9 +53,13 @@ public class DBConnection {
             // Explicitly load the MySQL JDBC Driver class
             Class.forName("com.mysql.cj.jdbc.Driver");
 
-            Connection con = DriverManager.getConnection(
-                getUrl(), getUser(), getPassword()
-            );
+            String user = getUser();
+            String password = getPassword();
+            if (user == null || user.isBlank() || password == null || password.isBlank()) {
+                System.err.println("[DBConnection] DB_USER and DB_PASSWORD must be configured through environment variables.");
+                return null;
+            }
+            Connection con = DriverManager.getConnection(getUrl(), user, password);
             return con;
 
         } catch (ClassNotFoundException e) {

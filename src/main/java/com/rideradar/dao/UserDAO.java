@@ -21,7 +21,7 @@ public class UserDAO {
      * 
      * @param fullName User's full name
      * @param email User's unique email address
-     * @param plainPassword Raw password (hashed via SHA-256)
+     * @param plainPassword Raw password (hashed via BCrypt)
      * @param phone Contact number
      * @return User object with generated userId
      * @throws DatabaseException if email exists or SQL error occurs
@@ -43,10 +43,11 @@ public class UserDAO {
 
                 int rows = ps.executeUpdate();
                 if (rows > 0) {
-                    ResultSet rs = ps.getGeneratedKeys();
-                    if (rs.next()) {
+                    try (ResultSet rs = ps.getGeneratedKeys()) {
+                        if (rs.next()) {
                         int userId = rs.getInt(1);
-                        return new User(userId, fullName, email, passwordHash, phone);
+                        return new User(userId, fullName, email, phone);
+                        }
                     }
                 }
             }
@@ -70,28 +71,40 @@ public class UserDAO {
 
             try (PreparedStatement ps = con.prepareStatement(sql)) {
                 ps.setString(1, email.trim().toLowerCase());
-                ResultSet rs = ps.executeQuery();
-
-                if (rs.next()) {
-                    String storedHash = rs.getString("password_hash");
-                    if (PasswordUtil.verifyPassword(plainPassword, storedHash)) {
-                        User user = new User(
-                            rs.getInt("user_id"),
-                            rs.getString("full_name"),
-                            rs.getString("email"),
-                            storedHash,
-                            rs.getString("phone")
-                        );
-                        user.setCreatedAt(rs.getString("created_at"));
-                        return user;
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        String storedHash = rs.getString("password_hash");
+                        if (PasswordUtil.verifyPassword(plainPassword, storedHash)) {
+                            if (PasswordUtil.isLegacySha256(storedHash)) {
+                                migrateLegacyPassword(con, rs.getInt("user_id"), plainPassword);
+                            }
+                            User user = new User(
+                                rs.getInt("user_id"),
+                                rs.getString("full_name"),
+                                rs.getString("email"),
+                                rs.getString("phone")
+                            );
+                            user.setCreatedAt(rs.getString("created_at"));
+                            return user;
+                        }
                     }
                 }
             }
-        } catch (SQLException e) {
+        }
+        catch (SQLException e) {
             throw new DatabaseException("Login failed: " + e.getMessage(), e);
         }
 
         return null; // Invalid credentials
+    }
+
+    private void migrateLegacyPassword(Connection con, int userId, String plainPassword) throws SQLException {
+        String sql = "UPDATE users SET password_hash = ? WHERE user_id = ?";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, PasswordUtil.hashPassword(plainPassword));
+            ps.setInt(2, userId);
+            ps.executeUpdate();
+        }
     }
 
     /**
@@ -103,8 +116,8 @@ public class UserDAO {
         try (Connection con = DBConnection.getConnection();
              PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setInt(1, userId);
-            ResultSet rs = ps.executeQuery();
-            if (rs.next()) {
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
                 User user = new User();
                 user.setUserId(rs.getInt("user_id"));
                 user.setFullName(rs.getString("full_name"));
@@ -112,6 +125,7 @@ public class UserDAO {
                 user.setPhone(rs.getString("phone"));
                 user.setCreatedAt(rs.getString("created_at"));
                 return user;
+                }
             }
         } catch (Exception e) {
             e.printStackTrace();

@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS ride_providers (
     provider_id INT AUTO_INCREMENT PRIMARY KEY,
     provider_name VARCHAR(50) NOT NULL UNIQUE,
-    logo_url VARCHAR(255),
+    description VARCHAR(255),
     rating DECIMAL(2,1) DEFAULT 4.2,
     base_fare DECIMAL(6,2) DEFAULT 30.00,
     per_km_rate DECIMAL(6,2) DEFAULT 12.50,
@@ -54,7 +54,8 @@ CREATE TABLE IF NOT EXISTS fare_estimates (
     estimated_time_min INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (search_id) REFERENCES ride_searches(search_id) ON DELETE CASCADE,
-    FOREIGN KEY (provider_id) REFERENCES ride_providers(provider_id) ON DELETE CASCADE
+    FOREIGN KEY (provider_id) REFERENCES ride_providers(provider_id) ON DELETE CASCADE,
+    INDEX idx_fare_estimates_search_id (search_id)
 );
 
 -- Seed Initial Default Providers (using INSERT IGNORE to preserve existing data)
@@ -64,7 +65,5 @@ VALUES
     (2, 'Ola', 4.2, 40.00, 13.80, 2.20),
     (3, 'Rapido', 4.4, 25.00, 10.00, 1.50);
 
--- Seed Sample Demo User (Password: password123)
-INSERT IGNORE INTO users (user_id, full_name, email, password_hash, phone)
-VALUES 
-    (1, 'Demo Student', 'demo@rideradar.in', 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f', '+919876543210');
+-- User records are intentionally not seeded. Register through the application
+-- so passwords are always stored as BCrypt hashes.

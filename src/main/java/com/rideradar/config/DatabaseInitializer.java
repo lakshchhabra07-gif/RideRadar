@@ -1,6 +1,7 @@
 package com.rideradar.config;
 
 import java.sql.Connection;
+import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.Statement;
 
@@ -18,6 +19,7 @@ public class DatabaseInitializer {
             }
 
             try (Statement stmt = conn.createStatement()) {
+                alignExistingSchema(conn, stmt);
                 // Ensure default providers are present if table is empty
                 try (ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM ride_providers")) {
                     if (rs.next() && rs.getInt(1) == 0) {
@@ -35,6 +37,54 @@ public class DatabaseInitializer {
             }
         } catch (Exception e) {
             System.err.println("[DatabaseInitializer] Notice: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Applies only additive/data-preserving compatibility changes needed by the
+     * current DAOs. Existing rows are retained; no table is dropped.
+     */
+    private static void alignExistingSchema(Connection conn, Statement stmt) throws Exception {
+        if (!hasColumn(conn.getMetaData(), "ride_providers", "description")) {
+            stmt.executeUpdate("ALTER TABLE ride_providers ADD COLUMN description VARCHAR(255) NULL");
+            if (hasColumn(conn.getMetaData(), "ride_providers", "logo_url")) {
+                stmt.executeUpdate("UPDATE ride_providers SET description = logo_url WHERE description IS NULL");
+            }
+        }
+
+        if (!hasColumn(conn.getMetaData(), "ride_searches", "estimated_duration_min")) {
+            stmt.executeUpdate("ALTER TABLE ride_searches ADD COLUMN estimated_duration_min INT NOT NULL DEFAULT 0");
+            if (hasColumn(conn.getMetaData(), "ride_searches", "estimated_time_min")) {
+                stmt.executeUpdate("UPDATE ride_searches SET estimated_duration_min = estimated_time_min");
+            }
+        }
+        if (!hasColumn(conn.getMetaData(), "ride_searches", "search_timestamp")) {
+            stmt.executeUpdate("ALTER TABLE ride_searches ADD COLUMN search_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP");
+            if (hasColumn(conn.getMetaData(), "ride_searches", "searched_at")) {
+                stmt.executeUpdate("UPDATE ride_searches SET search_timestamp = searched_at WHERE searched_at IS NOT NULL");
+            }
+        }
+
+        String redundantUniqueIndex = null;
+        try (ResultSet indexes = stmt.executeQuery("SHOW INDEX FROM fare_estimates")) {
+            while (indexes.next()) {
+                String keyName = indexes.getString("Key_name");
+                String columnName = indexes.getString("Column_name");
+                boolean unique = indexes.getInt("Non_unique") == 0;
+                if (unique && "search_id".equalsIgnoreCase(columnName) && !"PRIMARY".equalsIgnoreCase(keyName)) {
+                    redundantUniqueIndex = keyName;
+                    break;
+                }
+            }
+        }
+        if (redundantUniqueIndex != null) {
+            stmt.executeUpdate("ALTER TABLE fare_estimates DROP INDEX `" + redundantUniqueIndex.replace("`", "``") + "`");
+        }
+    }
+
+    private static boolean hasColumn(DatabaseMetaData metadata, String table, String column) throws Exception {
+        try (ResultSet columns = metadata.getColumns(null, null, table, column)) {
+            return columns.next();
         }
     }
 }

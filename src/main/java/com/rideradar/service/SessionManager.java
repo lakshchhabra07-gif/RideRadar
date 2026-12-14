@@ -14,8 +14,11 @@ import com.rideradar.model.User;
 public class SessionManager {
 
     private static final SecureRandom RANDOM = new SecureRandom();
-    // Maps token -> User
-    private static final Map<String, User> ACTIVE_SESSIONS = new ConcurrentHashMap<>();
+    private static final long DEFAULT_IDLE_TIMEOUT_MILLIS = 30L * 60L * 1000L;
+    private static final long DEFAULT_MAX_LIFETIME_MILLIS = 8L * 60L * 60L * 1000L;
+    private static volatile long idleTimeoutMillis = DEFAULT_IDLE_TIMEOUT_MILLIS;
+    private static volatile long maxLifetimeMillis = DEFAULT_MAX_LIFETIME_MILLIS;
+    private static final Map<String, SessionRecord> ACTIVE_SESSIONS = new ConcurrentHashMap<>();
 
     /**
      * Creates and registers a new session token for the given authenticated user.
@@ -29,7 +32,8 @@ public class SessionManager {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-        ACTIVE_SESSIONS.put(token, user);
+        long now = System.currentTimeMillis();
+        ACTIVE_SESSIONS.put(token, new SessionRecord(user, now, now));
         return token;
     }
 
@@ -42,7 +46,16 @@ public class SessionManager {
         if (token == null || token.trim().isEmpty()) {
             return null;
         }
-        return ACTIVE_SESSIONS.get(token.trim());
+        String normalizedToken = token.trim();
+        SessionRecord session = ACTIVE_SESSIONS.get(normalizedToken);
+        if (session == null) return null;
+        long now = System.currentTimeMillis();
+        if (now - session.createdAt >= maxLifetimeMillis || now - session.lastAccessAt >= idleTimeoutMillis) {
+            ACTIVE_SESSIONS.remove(normalizedToken, session);
+            return null;
+        }
+        session.lastAccessAt = now;
+        return session.user;
     }
 
     /**
@@ -58,6 +71,29 @@ public class SessionManager {
     public static void invalidate(String token) {
         if (token != null) {
             ACTIVE_SESSIONS.remove(token.trim());
+        }
+    }
+
+    /** Test hook used to verify expiry without waiting for production timeouts. */
+    public static void setTimeoutsForTesting(long idleTimeout, long maxLifetime) {
+        idleTimeoutMillis = idleTimeout;
+        maxLifetimeMillis = maxLifetime;
+    }
+
+    public static void resetTimeoutsForTesting() {
+        idleTimeoutMillis = DEFAULT_IDLE_TIMEOUT_MILLIS;
+        maxLifetimeMillis = DEFAULT_MAX_LIFETIME_MILLIS;
+    }
+
+    private static final class SessionRecord {
+        private final User user;
+        private final long createdAt;
+        private volatile long lastAccessAt;
+
+        private SessionRecord(User user, long createdAt, long lastAccessAt) {
+            this.user = user;
+            this.createdAt = createdAt;
+            this.lastAccessAt = lastAccessAt;
         }
     }
 }

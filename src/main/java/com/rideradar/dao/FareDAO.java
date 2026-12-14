@@ -21,7 +21,7 @@ import com.rideradar.model.FareEstimate;
  * - surge_multiplier (DECIMAL)
  * - total_fare (DECIMAL)
  * - estimated_time_min (INT)
- * - estimated_at (TIMESTAMP)
+ * - created_at (TIMESTAMP)
  */
 public class FareDAO {
 
@@ -41,14 +41,12 @@ public class FareDAO {
                      "WHERE fe.search_id = ? " +
                      "ORDER BY fe.total_fare ASC";
 
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
+        try (Connection con = DBConnection.getConnection()) {
+            if (con == null) return fares;
+            try (PreparedStatement ps = con.prepareStatement(sql);
+                 ResultSet rs = execute(ps, searchId)) {
 
-            ps.setInt(1, searchId);
-
-            ResultSet rs = ps.executeQuery();
-
-            while (rs.next()) {
+                while (rs.next()) {
 
                 FareEstimate fare = new FareEstimate(
                     rs.getString("provider_name"),
@@ -59,6 +57,7 @@ public class FareDAO {
                 );
 
                 fares.add(fare);
+                }
             }
 
         } catch (Exception e) {
@@ -72,21 +71,9 @@ public class FareDAO {
      * Persists a single fare estimate into `fare_estimates` table matching exact columns.
      */
     public void saveFareEstimate(int searchId, FareEstimate fare) {
-        String sql = "INSERT INTO fare_estimates (search_id, provider_id, base_fare, surge_multiplier, total_fare, estimated_time_min) " +
-                     "VALUES (?, ?, ?, ?, ?, ?)";
-
         try (Connection con = DBConnection.getConnection()) {
             if (con == null) return;
-
-            try (PreparedStatement ps = con.prepareStatement(sql)) {
-                ps.setInt(1, searchId);
-                ps.setInt(2, fare.getProviderId() > 0 ? fare.getProviderId() : 1);
-                ps.setDouble(3, fare.getBaseFare());
-                ps.setDouble(4, fare.getSurgeMultiplier());
-                ps.setDouble(5, fare.getTotalFare());
-                ps.setInt(6, fare.getEstimatedTimeMin());
-                ps.executeUpdate();
-            }
+            saveFareEstimate(con, searchId, fare);
         } catch (Exception e) {
             System.err.println("[FareDAO] Notice while saving fare estimate: " + e.getMessage());
         }
@@ -99,5 +86,28 @@ public class FareDAO {
         for (FareEstimate fare : estimates) {
             saveFareEstimate(searchId, fare);
         }
+    }
+
+    public void saveAllFareEstimates(Connection con, int searchId, List<FareEstimate> estimates) throws java.sql.SQLException {
+        for (FareEstimate fare : estimates) saveFareEstimate(con, searchId, fare);
+    }
+
+    public void saveFareEstimate(Connection con, int searchId, FareEstimate fare) throws java.sql.SQLException {
+        String sql = "INSERT INTO fare_estimates (search_id, provider_id, vehicle_type, base_fare, surge_multiplier, total_fare, estimated_time_min) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setInt(1, searchId);
+            ps.setInt(2, fare.getProviderId() > 0 ? fare.getProviderId() : 1);
+            ps.setString(3, fare.getVehicleType());
+            ps.setDouble(4, fare.getBaseFare());
+            ps.setDouble(5, fare.getSurgeMultiplier());
+            ps.setDouble(6, fare.getTotalFare());
+            ps.setInt(7, fare.getEstimatedTimeMin());
+            ps.executeUpdate();
+        }
+    }
+
+    private ResultSet execute(PreparedStatement ps, int searchId) throws java.sql.SQLException {
+        ps.setInt(1, searchId);
+        return ps.executeQuery();
     }
 }

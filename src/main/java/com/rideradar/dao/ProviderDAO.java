@@ -35,8 +35,19 @@ public class ProviderDAO {
                 return getDefaultProviders(); // Graceful fallback
             }
 
-            try (PreparedStatement ps = con.prepareStatement(sql);
-                 ResultSet rs = ps.executeQuery()) {
+            return getActiveProviders(con);
+        } catch (SQLException e) {
+            System.err.println("[ProviderDAO] Error loading providers: " + e.getMessage());
+            return getDefaultProviders();
+        }
+    }
+
+    public List<RideProvider> getActiveProviders(Connection con) throws SQLException {
+        List<RideProvider> providers = new ArrayList<>();
+        String sql = "SELECT provider_id, provider_name, description, is_active " +
+                     "FROM ride_providers WHERE is_active = 1 OR is_active IS TRUE ORDER BY provider_id ASC";
+        try (PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
 
                 while (rs.next()) {
                     int id = rs.getInt("provider_id");
@@ -64,10 +75,6 @@ public class ProviderDAO {
                     providers.add(provider);
                 }
             }
-        } catch (SQLException e) {
-            System.err.println("[ProviderDAO] Error loading providers: " + e.getMessage());
-            return getDefaultProviders();
-        }
 
         if (providers.isEmpty()) {
             return getDefaultProviders();
