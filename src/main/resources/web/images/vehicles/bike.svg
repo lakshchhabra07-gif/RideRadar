@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <defs>
+    <style>
+      .v-main { stroke: #0284c7; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      .v-fill { fill: #0284c7; fill-opacity: 0.12; }
+      .v-solid { fill: #0284c7; }
+      .v-detail { stroke: #0284c7; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      @media (prefers-color-scheme: dark) {
+        .v-main { stroke: #38bdf8; }
+        .v-fill { fill: #38bdf8; fill-opacity: 0.15; }
+        .v-solid { fill: #38bdf8; }
+        .v-detail { stroke: #38bdf8; }
+      }
+    </style>
+  </defs>
+
+  <!-- Rear Wheel -->
+  <circle cx="11" cy="33" r="7.5" class="v-main"/>
+  <circle cx="11" cy="33" r="3.5" class="v-fill"/>
+  <circle cx="11" cy="33" r="1.5" class="v-solid"/>
+
+  <!-- Front Wheel -->
+  <circle cx="37" cy="33" r="7.5" class="v-main"/>
+  <circle cx="37" cy="33" r="3.5" class="v-fill"/>
+  <circle cx="37" cy="33" r="1.5" class="v-solid"/>
+
+  <!-- Front Fork & Handlebars -->
+  <line x1="37" y1="33" x2="31" y2="15" class="v-main"/>
+  <path d="M29 14h5 M34 14l2 4" class="v-main"/>
+  <!-- Headlamp -->
+  <path d="M35 18l3 1.5v3l-3 1" class="v-detail"/>
+
+  <!-- Trellis Frame & Engine Block -->
+  <path d="M11 33l8-13h9l-5 13h-7z" class="v-fill"/>
+  <path d="M11 33l8-13h9l-3 8h-8z" class="v-main"/>
+  <path d="M19 28h6" class="v-detail"/>
+
+  <!-- Fuel Tank (Aerodynamic) -->
+  <path d="M21 17c2-3.5 6-3.5 8-1l2 4h-10z" class="v-main"/>
+  <path d="M22 17c2-2.5 5-2.5 7-1l1.5 3h-8.5z" class="v-fill"/>
+
+  <!-- Rider Seat & Rear Tail Cowl -->
+  <path d="M13 21c2-1.5 5-1.5 8-1l-1 4h-7z" class="v-main"/>
+  <path d="M9 22l4-1" class="v-detail"/>
+
+  <!-- Exhaust System -->
+  <path d="M21 31h9l4-2.5" class="v-main"/>
+</svg>

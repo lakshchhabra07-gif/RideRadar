@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compare Rides - RideRadar India</title>
+    <meta name="description" content="Real-time multi-provider fare comparison across Uber, Ola, and Rapido with automated OSRM road distance routing and interactive Leaflet map.">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;850&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet CSS for Interactive OpenStreetMap Routing -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+
+    <!-- RideRadar Stylesheet -->
+    <link rel="stylesheet" href="/css/style.css">
+
+    <!-- Immediate Client-Side Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem("rr_token");
+            var user = localStorage.getItem("rideradar_user");
+            if (!token || !user) {
+                window.location.replace("/login?redirect=" + encodeURIComponent(window.location.pathname + window.location.search));
+            }
+        })();
+    </script>
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand-logo">
+                <img src="/images/logo.svg" alt="RideRadar Logo" class="brand-logo-img">
+                <div class="brand-text">
+                    <span class="logo-title">RideRadar</span>
+                    <span class="logo-tagline">Every ride. Every price. One smart decision.</span>
+                </div>
+            </a>
+
+            <!-- Dedicated Multi-Page Navigation -->
+            <nav class="nav-links">
+                <a href="/" class="nav-item">Home</a>
+                <a href="/compare" class="nav-item active">Compare Rides</a>
+                <a href="/compare#map-section" class="nav-item">Live Map</a>
+                <a href="/#categories-section" class="nav-item">Ride Tiers</a>
+                <a href="/history" class="nav-item">My History</a>
+                <a href="/#why-rideradar-section" class="nav-item">Why RideRadar?</a>
+                <a href="/#faq-section" class="nav-item">FAQ</a>
+            </nav>
+
+            <div class="nav-actions">
+                <!-- Light / Dark Theme Toggle Button -->
+                <button id="theme-toggle-btn" class="btn-theme-toggle" title="Toggle Light / Dark Mode" aria-label="Toggle Theme">
+                    <span id="theme-icon">🌙</span>
+                </button>
+
+                <div id="user-profile-badge" class="user-badge">
+                    <span class="user-icon">👤</span>
+                    <span id="nav-username">Member</span>
+                    <button id="logout-btn" class="btn-logout" title="Log Out">✕</button>
+                </div>
+                <a href="/login" id="open-auth-btn" class="btn-primary-sm hidden">Sign In / Register</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area: Compare Workspace -->
+    <main class="main-wrapper">
+
+        <!-- Page Intro Header -->
+        <div class="page-intro-header">
+            <div class="block-container">
+                <div class="block-badge">FARES &amp; ROUTE DISCOVERY</div>
+                <h1>Real-Time Cab Fare Comparison</h1>
+                <p>Enter origin and destination landmarks. Automatic OSRM geocodes coordinates, traces actual road corridors, and calculates tariffs across Uber, Ola, and Rapido.</p>
+            </div>
+        </div>
+
+        <div class="compare-workspace">
+            
+            <!-- Search Form Block -->
+            <div class="search-form-block">
+                <form id="fare-search-form">
+                    
+                    <!-- Origin & Destination Inputs -->
+                    <div class="inputs-row">
+                        <div class="input-field-group">
+                            <label for="pickup-input">Pickup Location</label>
+                            <input type="text" id="pickup-input" placeholder="e.g. Cyber Hub, Gurugram" required autocomplete="off">
+                            <div class="quick-chips-row">
+                                <span class="chip-btn chip" data-target="pickup" data-val="Cyber Hub, Gurugram">Cyber Hub</span>
+                                <span class="chip-btn chip" data-target="pickup" data-val="Indira Gandhi Airport (DEL)">DEL Airport</span>
+                                <span class="chip-btn chip" data-target="pickup" data-val="Chitkara University, Rajpura">Chitkara University</span>
+                            </div>
+                        </div>
+
+                        <button type="button" id="swap-locations-btn" class="btn-swap-locations" title="Swap Pickup &amp; Drop">⇄</button>
+
+                        <div class="input-field-group">
+                            <label for="drop-input">Drop Destination</label>
+                            <input type="text" id="drop-input" placeholder="e.g. Connaught Place, New Delhi" required autocomplete="off">
+                            <div class="quick-chips-row">
+                                <span class="chip-btn chip" data-target="drop" data-val="Connaught Place, New Delhi">Connaught Place</span>
+                                <span class="chip-btn chip" data-target="drop" data-val="Chandigarh Railway Station">Chandigarh Station</span>
+                                <span class="chip-btn chip" data-target="drop" data-val="Electronic City, Bengaluru">Electronic City</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Category Selector with Clean Vector SVGs -->
+                    <div class="category-select-block">
+                        <label>Filter by Vehicle Category</label>
+                        <div class="category-tab-grid" id="category-tabs">
+                            <button type="button" class="cat-tab-card cat-tab active" data-category="ALL">
+                                <svg class="cat-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+                                    <polyline points="2 17 12 22 22 17"></polyline>
+                                    <polyline points="2 12 12 17 22 12"></polyline>
+                                </svg>
+                                <span>All Categories</span>
+                            </button>
+                            <button type="button" class="cat-tab-card cat-tab" data-category="BIKE">
+                                <img src="/images/vehicles/bike.svg" alt="Bike Taxi" class="cat-tab-icon">
+                                <span>Bike Taxi</span>
+                            </button>
+                            <button type="button" class="cat-tab-card cat-tab" data-category="AUTO">
+                                <img src="/images/vehicles/auto.svg" alt="Auto Rickshaw" class="cat-tab-icon">
+                                <span>Auto Rickshaw</span>
+                            </button>
+                            <button type="button" class="cat-tab-card cat-tab" data-category="CAB_ECONOMY">
+                                <img src="/images/vehicles/economy.svg" alt="Economy Cab" class="cat-tab-icon">
+                                <span>Economy Cab</span>
+                            </button>
+                            <button type="button" class="cat-tab-card cat-tab" data-category="CAB_PREMIUM">
+                                <img src="/images/vehicles/premium.svg" alt="Premium Cab" class="cat-tab-icon">
+                                <span>Premium Cab</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bottom Controls: Surge Selection & Action Button -->
+                    <div class="form-bottom-row">
+                        <div class="surge-picker">
+                            <label for="surge-select">Surge Pricing:</label>
+                            <select id="surge-select">
+                                <option value="0">Auto Detect (Peak Commute Hours)</option>
+                                <option value="1.0">Standard Rate (1.0x)</option>
+                                <option value="1.25">Moderate Traffic (1.25x)</option>
+                                <option value="1.5">High Peak / Rain (1.50x)</option>
+                                <option value="1.8">Heavy Rush Hour (1.80x)</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" id="compare-btn" class="btn-scan-action">
+                            <span>Radar Scan Fares ➔</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div id="loading-spinner" class="spinner-container hidden" style="text-align: center; padding: 48px; background: var(--bg-block); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); margin-bottom: 32px;">
+                <div class="radar-ping" style="margin: 0 auto 16px;"></div>
+                <p style="font-size: 15px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px;">Geocoding coordinates &amp; querying OSRM driving engine...</p>
+                <p style="font-size: 13px; color: var(--text-muted);">Tracing road network kilometers and computing provider baseline tariffs.</p>
+            </div>
+
+            <!-- Results Section -->
+            <section id="results-section" class="hidden">
+                
+                <!-- Results Header Summary -->
+                <div class="results-header-bar">
+                    <div class="route-summary-col">
+                        <div class="block-badge" style="margin-bottom: 6px;">OSRM Driving Corridor</div>
+                        <h2 id="result-route-title">Pickup ➔ Destination</h2>
+                        <div class="route-meta-row">
+                            <span>🛣️ Road Distance: <strong id="meta-distance">0.0 km</strong> <span id="meta-distance-source" style="font-size: 11px; color: var(--brand-accent);">(OSRM Live)</span></span>
+                            <span>⏱️ Est. Travel: <strong id="meta-duration">0 mins</strong></span>
+                            <span>📈 Pricing Factor: <strong id="meta-surge">Normal (1.0x)</strong></span>
+                        </div>
+                    </div>
+                    <div class="savings-card" id="savings-box">
+                        <div class="savings-title">Maximum Commuter Savings</div>
+                        <div class="savings-val" id="savings-amount">Save ₹0</div>
+                        <div class="savings-sub" id="savings-text">Comparing all options...</div>
+                    </div>
+                </div>
+
+                <!-- Live Interactive Map Block -->
+                <div id="map-section" class="map-block">
+                    <div class="map-block-header">
+                        <span style="color: var(--text-primary);">📍 Live Road Network Corridor (OpenStreetMap / OSRM)</span>
+                        <span style="font-size: 11px; color: var(--success); font-weight: 700;">● Real-time Geometry Mapped</span>
+                    </div>
+                    <div id="route-map"></div>
+                </div>
+
+                <!-- Sort Filter Strip -->
+                <div class="sort-strip">
+                    <span class="sort-label">Sort Fares By:</span>
+                    <div class="sort-buttons-group">
+                        <button class="btn-sort active" data-sort="price">💰 Lowest Fare</button>
+                        <button class="btn-sort" data-sort="time">⚡ Fastest Pickup</button>
+                        <button class="btn-sort" data-sort="surge">📉 Lowest Surge</button>
+                    </div>
+                </div>
+
+                <!-- Comparison Cards Grid (Rendered Dynamically) -->
+                <div id="fare-cards-grid" class="fare-cards-grid"></div>
+
+                <!-- Pricing Notice Disclaimer -->
+                <div style="background: var(--bg-block); border: 1px solid var(--border-subtle); padding: 16px 20px; border-radius: var(--radius-md); font-size: 13px; color: var(--text-secondary); display: flex; gap: 12px; align-items: center; margin-top: 24px;">
+                    <span style="font-size: 20px;">ℹ️</span>
+                    <p style="margin: 0; line-height: 1.5;"><strong>Pricing Transparency Notice:</strong> Fares are computed using standard Indian ride-hailing baseline rate matrices (base fare + distance charge + duration charge + real-time surge multiplier). Calculated fares are realistic estimates and clearly distinguished from live mobile checkout quotations.</p>
+                </div>
+            </section>
+
+        </div>
+
+    </main>
+
+    <!-- Detailed Fare Breakdown Modal -->
+    <div id="breakdown-modal" class="modal-overlay hidden">
+        <div class="modal-dialog">
+            <div class="modal-header">
+                <h3 id="modal-provider-title">Fare Breakdown Details</h3>
+                <button class="modal-close-btn" id="close-breakdown-btn">✕</button>
+            </div>
+            <div class="modal-body" id="modal-breakdown-content"></div>
+        </div>
+    </div>
+
+    <!-- Professional Footer -->
+    <footer class="footer-block">
+        <div class="footer-inner">
+            <div class="footer-col">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                    <img src="/images/logo.svg" alt="RideRadar Logo" style="width: 32px; height: 32px;">
+                    <span style="font-size: 16px; font-weight: 800; color: var(--text-primary);">RideRadar</span>
+                </div>
+                <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; max-width: 320px;">
+                    India's intelligent multi-provider cab fare comparison and route intelligence platform.
+                </p>
+            </div>
+
+            <div class="footer-col">
+                <h4>Navigation</h4>
+                <ul>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/compare">Compare Rides</a></li>
+                    <li><a href="/compare#map-section">Live Map</a></li>
+                    <li><a href="/#categories-section">Ride Tiers</a></li>
+                    <li><a href="/history">My History</a></li>
+                    <li><a href="/#why-rideradar-section">Why RideRadar?</a></li>
+                    <li><a href="/#faq-section">FAQ</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4>Technology &amp; APIs</h4>
+                <ul>
+                    <li>Java 17 &amp; Native HttpServer</li>
+                    <li>JDBC &amp; MySQL Relational DB</li>
+                    <li>OpenStreetMap Nominatim</li>
+                    <li>OSRM Driving Engine</li>
+                    <li>Leaflet.js Dynamic Maps</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="footer-bottom-bar">
+            &copy; 2026 RideRadar Platform. Built with Java 17, JDBC, MySQL, HTML5, CSS3 &amp; Vanilla JavaScript.
+        </div>
+    </footer>
+
+    <!-- Leaflet JS & Shared App Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

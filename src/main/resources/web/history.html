@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Ride History - RideRadar India</title>
+    <meta name="description" content="Review your past route searches, verified road distances, journey durations, and fare comparisons stored in MySQL.">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;850&display=swap" rel="stylesheet">
+    
+    <!-- RideRadar Stylesheet -->
+    <link rel="stylesheet" href="/css/style.css">
+
+    <!-- Immediate Client-Side Auth Guard -->
+    <script>
+        (function() {
+            var token = localStorage.getItem("rr_token");
+            var user = localStorage.getItem("rideradar_user");
+            if (!token || !user) {
+                window.location.replace("/login?redirect=" + encodeURIComponent(window.location.pathname + window.location.search));
+            }
+        })();
+    </script>
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand-logo">
+                <img src="/images/logo.svg" alt="RideRadar Logo" class="brand-logo-img">
+                <div class="brand-text">
+                    <span class="logo-title">RideRadar</span>
+                    <span class="logo-tagline">Every ride. Every price. One smart decision.</span>
+                </div>
+            </a>
+
+            <!-- Dedicated Multi-Page Navigation -->
+            <nav class="nav-links">
+                <a href="/" class="nav-item">Home</a>
+                <a href="/compare" class="nav-item">Compare Rides</a>
+                <a href="/compare#map-section" class="nav-item">Live Map</a>
+                <a href="/#categories-section" class="nav-item">Ride Tiers</a>
+                <a href="/history" class="nav-item active">My History</a>
+                <a href="/#why-rideradar-section" class="nav-item">Why RideRadar?</a>
+                <a href="/#faq-section" class="nav-item">FAQ</a>
+            </nav>
+
+            <div class="nav-actions">
+                <!-- Light / Dark Theme Toggle Button -->
+                <button id="theme-toggle-btn" class="btn-theme-toggle" title="Toggle Light / Dark Mode" aria-label="Toggle Theme">
+                    <span id="theme-icon">🌙</span>
+                </button>
+
+                <div id="user-profile-badge" class="user-badge">
+                    <span class="user-icon">👤</span>
+                    <span id="nav-username">Member</span>
+                    <button id="logout-btn" class="btn-logout" title="Log Out">✕</button>
+                </div>
+                <a href="/login" id="open-auth-btn" class="btn-primary-sm hidden">Sign In / Register</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area: Search History -->
+    <main class="main-wrapper">
+
+        <!-- Page Intro Header -->
+        <div class="page-intro-header">
+            <div class="block-container">
+                <div class="block-badge">DATABASE ARCHIVE</div>
+                <h1>Comparison Search History</h1>
+                <p>Your verified OSRM route calculations and past tariff comparisons retrieved directly from the MySQL <code>ride_searches</code> table.</p>
+            </div>
+        </div>
+
+        <!-- Search History Controls & Records -->
+        <section class="section-block" style="padding-top: 40px; padding-bottom: 80px;">
+            <div class="block-container" style="max-width: 1000px;">
+                
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; flex-wrap: wrap;">
+                    <div style="flex: 1; min-width: 280px;">
+                        <input type="text" id="history-search-filter" placeholder="Filter by city, landmark, or location..." style="width: 100%; background: var(--bg-block); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 16px; color: var(--text-primary); font-size: 14px;" autocomplete="off">
+                    </div>
+                    <div style="display: flex; gap: 10px;">
+                        <button id="refresh-history-btn" class="btn-secondary" style="padding: 10px 18px; font-size: 13px;">🔄 Refresh</button>
+                        <a href="/compare" class="btn-primary" style="padding: 10px 18px; font-size: 13px;">+ New Comparison</a>
+                    </div>
+                </div>
+
+                <div id="history-page-list" class="history-records-wrap">
+                    <div style="text-align: center; color: var(--text-muted); padding: 60px 20px; background: var(--bg-block); border: 1px solid var(--border-subtle); border-radius: var(--radius-md);">
+                        <p style="font-size: 15px; margin-bottom: 12px;">Loading search history from MySQL database...</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Professional Footer -->
+    <footer class="footer-block">
+        <div class="footer-inner">
+            <div class="footer-col">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                    <img src="/images/logo.svg" alt="RideRadar Logo" style="width: 32px; height: 32px;">
+                    <span style="font-size: 16px; font-weight: 800; color: var(--text-primary);">RideRadar</span>
+                </div>
+                <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; max-width: 320px;">
+                    India's intelligent multi-provider cab fare comparison and route intelligence platform.
+                </p>
+            </div>
+
+            <div class="footer-col">
+                <h4>Navigation</h4>
+                <ul>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/compare">Compare Rides</a></li>
+                    <li><a href="/compare#map-section">Live Map</a></li>
+                    <li><a href="/#categories-section">Ride Tiers</a></li>
+                    <li><a href="/history">My History</a></li>
+                    <li><a href="/#why-rideradar-section">Why RideRadar?</a></li>
+                    <li><a href="/#faq-section">FAQ</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-col">
+                <h4>Technology &amp; APIs</h4>
+                <ul>
+                    <li>Java 17 &amp; Native HttpServer</li>
+                    <li>JDBC &amp; MySQL Relational DB</li>
+                    <li>OpenStreetMap Nominatim</li>
+                    <li>OSRM Driving Engine</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="footer-bottom-bar">
+            &copy; 2026 RideRadar Platform. Built with Java 17, JDBC, MySQL, HTML5, CSS3 &amp; Vanilla JavaScript.
+        </div>
+    </footer>
+
+    <!-- Shared Application Scripts -->
+    <script src="/js/app.js"></script>
+</body>
+</html>

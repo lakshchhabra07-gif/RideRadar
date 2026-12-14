@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+    <defs>
+        <linearGradient id="rr-grad-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0066ff"/>
+            <stop offset="100%" stop-color="#00e5ff"/>
+        </linearGradient>
+        <linearGradient id="rr-grad-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.8"/>
+            <stop offset="100%" stop-color="#0066ff" stop-opacity="0.1"/>
+        </linearGradient>
+    </defs>
+    <!-- Background rounded squircle -->
+    <rect width="48" height="48" rx="12" fill="url(#rr-grad-bg)"/>
+    
+    <!-- Radar Arc Outer -->
+    <path d="M12 20C14.5 15.5 19 12.5 24 12.5C29 12.5 33.5 15.5 36 20" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.6"/>
+    <!-- Radar Arc Mid -->
+    <path d="M16 23C17.8 19.8 20.7 17.5 24 17.5C27.3 17.5 30.2 19.8 32 23" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" opacity="0.85"/>
+    
+    <!-- Location Pin combined with Radar Beam -->
+    <path d="M24 20C21.2 20 19 22.2 19 25C19 28.5 24 35 24 35C24 35 29 28.5 29 25C29 22.2 26.8 20 24 20Z" fill="#ffffff"/>
+    
+    <!-- Center Radar Core Pulse -->
+    <circle cx="24" cy="25" r="2.5" fill="#0066ff"/>
+    
+    <!-- Subtle Route Sweep Line -->
+    <path d="M24 25L35 15" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="2 2" opacity="0.9"/>
+    <circle cx="35" cy="15" r="1.5" fill="#ffffff"/>
+</svg>

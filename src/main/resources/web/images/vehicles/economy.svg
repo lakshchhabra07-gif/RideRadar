@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <defs>
+    <style>
+      .v-main { stroke: #0284c7; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      .v-fill { fill: #0284c7; fill-opacity: 0.12; }
+      .v-solid { fill: #0284c7; }
+      .v-detail { stroke: #0284c7; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      @media (prefers-color-scheme: dark) {
+        .v-main { stroke: #38bdf8; }
+        .v-fill { fill: #38bdf8; fill-opacity: 0.15; }
+        .v-solid { fill: #38bdf8; }
+        .v-detail { stroke: #38bdf8; }
+      }
+    </style>
+  </defs>
+
+  <!-- Front Wheel -->
+  <circle cx="13" cy="34" r="6" class="v-main"/>
+  <circle cx="13" cy="34" r="2.5" class="v-fill"/>
+  <circle cx="13" cy="34" r="1.2" class="v-solid"/>
+  <path d="M7 34c0-4 2.5-6 6-6s6 2 6 6" class="v-detail"/>
+
+  <!-- Rear Wheel -->
+  <circle cx="35" cy="34" r="6" class="v-main"/>
+  <circle cx="35" cy="34" r="2.5" class="v-fill"/>
+  <circle cx="35" cy="34" r="1.2" class="v-solid"/>
+  <path d="M29 34c0-4 2.5-6 6-6s6 2 6 6" class="v-detail"/>
+
+  <!-- Underbody Chassis -->
+  <path d="M19 34h10" class="v-main"/>
+  <path d="M3 33h4" class="v-main"/>
+  <path d="M41 33h4" class="v-main"/>
+
+  <!-- Distinct Compact Hatchback Silhouette -->
+  <!-- Bumper, Sloped Hood, Windshield, Flat/Curved Roof, Steep Hatchback Tail -->
+  <path d="M3 31l4-5h6l5-10c1-2 2.5-3 5.5-3h9c3 0 4.5 1 5.5 3l4 10h4c1.5 0 2 1 2 2v3" class="v-main"/>
+
+  <!-- Hatchback Window Glass (Dual Compartment) -->
+  <path d="M18 25l4-8c.5-1 1-1.5 2.5-1.5h7l3.5 9.5h-17z" class="v-fill"/>
+  <path d="M18 25l4-8c.5-1 1-1.5 2.5-1.5h1" class="v-detail"/>
+  <path d="M25 15.5v9.5" class="v-detail"/>
+  <path d="M26 15.5h5c1 0 1.5.5 2 1.5l3 8" class="v-detail"/>
+
+  <!-- Door Handle & Body Crease -->
+  <path d="M20 28h3" class="v-detail"/>
+  <path d="M27 28h3" class="v-detail"/>
+
+  <!-- Headlamp & Taillight Accents -->
+  <path d="M4 28l3-1" class="v-detail"/>
+  <path d="M42 27v3" class="v-detail"/>
+</svg>

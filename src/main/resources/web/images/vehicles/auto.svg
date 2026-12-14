@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <defs>
+    <style>
+      .v-main { stroke: #0284c7; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      .v-fill { fill: #0284c7; fill-opacity: 0.12; }
+      .v-solid { fill: #0284c7; }
+      .v-detail { stroke: #0284c7; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      @media (prefers-color-scheme: dark) {
+        .v-main { stroke: #38bdf8; }
+        .v-fill { fill: #38bdf8; fill-opacity: 0.15; }
+        .v-solid { fill: #38bdf8; }
+        .v-detail { stroke: #38bdf8; }
+      }
+    </style>
+  </defs>
+
+  <!-- Front Wheel & Mudguard -->
+  <circle cx="12" cy="34" r="6" class="v-main"/>
+  <circle cx="12" cy="34" r="2.5" class="v-fill"/>
+  <circle cx="12" cy="34" r="1.2" class="v-solid"/>
+  <path d="M7 34c0-4 2.5-6 6-6" class="v-detail"/>
+
+  <!-- Rear Wheel & Fender -->
+  <circle cx="36" cy="34" r="6" class="v-main"/>
+  <circle cx="36" cy="34" r="2.5" class="v-fill"/>
+  <circle cx="36" cy="34" r="1.2" class="v-solid"/>
+  <path d="M30 34c0-4 3-6 7-6" class="v-detail"/>
+
+  <!-- Iconic Auto Rickshaw Body Silhouette -->
+  <!-- Base Chassis Line -->
+  <path d="M18 34h12" class="v-main"/>
+
+  <!-- Front Cowl & Slanted Windshield -->
+  <path d="M6 32h-1v-6l5-12h14c5 0 17 2 19 6v16h-3" class="v-main"/>
+
+  <!-- Yellow/Green Canopy Roof -->
+  <path d="M10 14c3-2 8-2 15-2s14 1 16 3" class="v-main"/>
+  <path d="M10 14h31v3c-4-1-12-1-17-1s-11 1-14 2v-4z" class="v-fill"/>
+
+  <!-- Passenger Entry Cutout -->
+  <path d="M21 21h10v13h-10z" class="v-fill"/>
+  <path d="M21 34V20h11v14" class="v-main"/>
+
+  <!-- Front Windshield Glass -->
+  <path d="M9 25l4-9h7v9h-11z" class="v-fill"/>
+  <path d="M9 25l4-9h7v9h-11z" class="v-detail"/>
+
+  <!-- Front Headlamp & Meter Unit -->
+  <path d="M5 28h3" class="v-main"/>
+  <path d="M14 24l2-4" class="v-detail"/>
+</svg>

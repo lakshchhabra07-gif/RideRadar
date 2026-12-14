@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" fill="none">
+  <defs>
+    <style>
+      .v-main { stroke: #0284c7; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      .v-fill { fill: #0284c7; fill-opacity: 0.12; }
+      .v-solid { fill: #0284c7; }
+      .v-detail { stroke: #0284c7; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+      @media (prefers-color-scheme: dark) {
+        .v-main { stroke: #38bdf8; }
+        .v-fill { fill: #38bdf8; fill-opacity: 0.15; }
+        .v-solid { fill: #38bdf8; }
+        .v-detail { stroke: #38bdf8; }
+      }
+    </style>
+  </defs>
+
+  <!-- Front Wheel (Alloy Style) -->
+  <circle cx="12" cy="34" r="6" class="v-main"/>
+  <circle cx="12" cy="34" r="2.5" class="v-fill"/>
+  <circle cx="12" cy="34" r="1.2" class="v-solid"/>
+  <path d="M6 34c0-4 2.5-6 6-6s6 2 6 6" class="v-detail"/>
+
+  <!-- Rear Wheel (Alloy Style) -->
+  <circle cx="36" cy="34" r="6" class="v-main"/>
+  <circle cx="36" cy="34" r="2.5" class="v-fill"/>
+  <circle cx="36" cy="34" r="1.2" class="v-solid"/>
+  <path d="M30 34c0-4 2.5-6 6-6s6 2 6 6" class="v-detail"/>
+
+  <!-- Underbody Chassis -->
+  <path d="M18 34h12" class="v-main"/>
+  <path d="M2 33h4" class="v-main"/>
+  <path d="M42 33h4" class="v-main"/>
+
+  <!-- Distinct Elongated Executive Sedan (3-Box) Silhouette -->
+  <!-- Low Aggressive Front, Long Hood, Raked Windshield, Sleek Roof, Distinct Trunk Boot -->
+  <path d="M2 31l5-4h7l6-12c1-2 3-3 6-3h9c3 0 5 1 6.5 3l4.5 9h7c1.5 0 2 1 2 2.5v3.5" class="v-main"/>
+
+  <!-- Executive Greenhouse Window Glass (Tri-Pane / Dual Pane) -->
+  <path d="M19.5 24l4.5-9.5c.8-1 1.8-1.5 3.5-1.5h7c1.5 0 2.5.5 3.5 1.5l3.5 9.5h-22z" class="v-fill"/>
+  <path d="M19.5 24l4.5-9.5c.8-1 1.8-1.5 3.5-1.5h1" class="v-detail"/>
+  <path d="M28 13v11" class="v-detail"/>
+  <path d="M29 13h5.5c1.2 0 2 .5 2.8 1.5l3.7 9.5" class="v-detail"/>
+
+  <!-- Chrome Waistline / Character Crease -->
+  <path d="M7 27h34" class="v-detail"/>
+
+  <!-- Executive Door Handles -->
+  <path d="M21 28.5h3.5" class="v-main"/>
+  <path d="M29.5 28.5h3.5" class="v-main"/>
+
+  <!-- Premium Headlamp & Taillight Bars -->
+  <path d="M3 28l4-1" class="v-detail"/>
+  <path d="M43 27v3" class="v-detail"/>
+</svg>

@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - RideRadar India</title>
+    <meta name="description" content="Sign in to RideRadar to compare ride fares across Uber, Ola, and Rapido.">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;850&display=swap" rel="stylesheet">
+    
+    <!-- RideRadar Stylesheet -->
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="/" class="brand-logo">
+                <img src="/images/logo.svg" alt="RideRadar Logo" class="brand-logo-img">
+                <div class="brand-text">
+                    <span class="logo-title">RideRadar</span>
+                    <span class="logo-tagline">Every ride. Every price. One smart decision.</span>
+                </div>
+            </a>
+
+            <!-- Navigation Links -->
+            <nav class="nav-links">
+                <a href="/" class="nav-item">Home</a>
+                <a href="/compare" class="nav-item">Compare Rides</a>
+                <a href="/history" class="nav-item">My History</a>
+                <a href="/#why-rideradar-section" class="nav-item">Why RideRadar?</a>
+                <a href="/#faq-section" class="nav-item">FAQ</a>
+            </nav>
+
+            <div class="nav-actions">
+                <button id="theme-toggle-btn" class="btn-theme-toggle" title="Toggle Light / Dark Mode" aria-label="Toggle Theme">
+                    <span id="theme-icon">🌙</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content: Login / Register Block -->
+    <main class="main-wrapper">
+        <div class="auth-page-container">
+            <div class="auth-block">
+                
+                <div style="text-align: center; margin-bottom: 20px;">
+                    <img src="/images/logo.svg" alt="RideRadar" style="width: 44px; height: 44px; margin-bottom: 10px;">
+                    <h1 style="font-size: 22px; font-weight: 800; color: var(--text-primary); margin-bottom: 6px;">Welcome to RideRadar</h1>
+                </div>
+
+                <!-- Prompt Notice -->
+                <div class="auth-header-notice" id="auth-notice-box">
+                    <span style="font-weight: 700; color: var(--text-primary);">Notice:</span> 
+                    Sign in to compare ride fares and discover the best travel options.
+                </div>
+
+                <!-- Tab Switcher -->
+                <div class="auth-tabs-bar">
+                    <button class="auth-tab-btn active" id="tab-login-btn" type="button">Sign In</button>
+                    <button class="auth-tab-btn" id="tab-register-btn" type="button">Register</button>
+                </div>
+
+                <!-- Alert Message -->
+                <div id="auth-alert" class="auth-alert-box error hidden"></div>
+
+                <!-- Login Form -->
+                <form id="page-login-form" class="auth-form-wrap">
+                    <div class="form-item">
+                        <label for="page-login-email">Email Address</label>
+                        <input type="email" id="page-login-email" placeholder="name@domain.com" required autocomplete="email">
+                    </div>
+                    <div class="form-item">
+                        <label for="page-login-password">Password</label>
+                        <input type="password" id="page-login-password" placeholder="••••••••" required autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="btn-auth-submit" id="btn-submit-login">Sign In to RideRadar</button>
+                    <p class="auth-hint">Demo Account: <code>demo@rideradar.in</code> / <code>password123</code></p>
+                </form>
+
+                <!-- Register Form -->
+                <form id="page-register-form" class="auth-form-wrap hidden">
+                    <div class="form-item">
+                        <label for="page-reg-name">Full Name</label>
+                        <input type="text" id="page-reg-name" placeholder="Rahul Sharma" required autocomplete="name">
+                    </div>
+                    <div class="form-item">
+                        <label for="page-reg-email">Email Address</label>
+                        <input type="email" id="page-reg-email" placeholder="rahul@example.com" required autocomplete="email">
+                    </div>
+                    <div class="form-item">
+                        <label for="page-reg-phone">Phone Number (Optional)</label>
+                        <input type="tel" id="page-reg-phone" placeholder="+91 98765 43210" autocomplete="tel">
+                    </div>
+                    <div class="form-item">
+                        <label for="page-reg-password">Password</label>
+                        <input type="password" id="page-reg-password" placeholder="Minimum 6 characters" minlength="6" required autocomplete="new-password">
+                    </div>
+                    <button type="submit" class="btn-auth-submit" id="btn-submit-register">Create Free Account</button>
+                </form>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Professional Footer -->
+    <footer class="footer-block">
+        <div class="footer-inner">
+            <div class="footer-col">
+                <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+                    <img src="/images/logo.svg" alt="RideRadar Logo" style="width: 32px; height: 32px;">
+                    <span style="font-size: 16px; font-weight: 800; color: var(--text-primary);">RideRadar</span>
+                </div>
+                <p style="font-size: 13px; color: var(--text-muted); line-height: 1.5; max-width: 320px;">
+                    India's intelligent multi-provider cab fare comparison platform. Real-time pricing across Uber, Ola, and Rapido.
+                </p>
+            </div>
+            <div class="footer-col">
+                <h4>Navigation</h4>
+                <ul>
+                    <li><a href="/">Home</a></li>
+                    <li><a href="/compare">Compare Rides</a></li>
+                    <li><a href="/history">My History</a></li>
+                    <li><a href="/#why-rideradar-section">Why RideRadar?</a></li>
+                    <li><a href="/#faq-section">FAQ</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Technology &amp; APIs</h4>
+                <ul>
+                    <li>Java 17 &amp; Native HttpServer</li>
+                    <li>JDBC &amp; MySQL Relational DB</li>
+                    <li>OpenStreetMap Nominatim</li>
+                    <li>OSRM Driving Engine</li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom-bar">
+            &copy; 2026 RideRadar Platform. Built with Java 17, JDBC, MySQL, HTML5, CSS3 &amp; Vanilla JavaScript.
+        </div>
+    </footer>
+
+    <!-- Shared Application Scripts -->
+    <script src="/js/app.js"></script>
+    <script>
+        // Check if already authenticated, if so, redirect immediately
+        const existingToken = localStorage.getItem("rr_token");
+        const existingUser = localStorage.getItem("rideradar_user");
+        const params = new URLSearchParams(window.location.search);
+        const redirectUrl = params.get("redirect") || "/compare";
+        
+        if (existingToken && existingUser) {
+            window.location.href = redirectUrl;
+        }
+
+        // Tab switching logic for dedicated login page
+        const tabLoginBtn = document.getElementById("tab-login-btn");
+        const tabRegBtn = document.getElementById("tab-register-btn");
+        const pageLoginForm = document.getElementById("page-login-form");
+        const pageRegForm = document.getElementById("page-register-form");
+        const authAlert = document.getElementById("auth-alert");
+
+        if (tabLoginBtn && tabRegBtn) {
+            tabLoginBtn.addEventListener("click", () => {
+                tabLoginBtn.classList.add("active");
+                tabRegBtn.classList.remove("active");
+                pageLoginForm.classList.remove("hidden");
+                pageRegForm.classList.add("hidden");
+                authAlert.classList.add("hidden");
+            });
+
+            tabRegBtn.addEventListener("click", () => {
+                tabRegBtn.classList.add("active");
+                tabLoginBtn.classList.remove("active");
+                pageRegForm.classList.remove("hidden");
+                pageLoginForm.classList.add("hidden");
+                authAlert.classList.add("hidden");
+            });
+        }
+
+        // Dedicated page login submit
+        if (pageLoginForm) {
+            pageLoginForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                authAlert.classList.add("hidden");
+                const email = document.getElementById("page-login-email").value.trim();
+                const password = document.getElementById("page-login-password").value;
+
+                try {
+                    const res = await fetch("/api/auth/login", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email, password })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.error || "Invalid email or password.");
+                    }
+
+                    if (data.token) {
+                        localStorage.setItem("rr_token", data.token);
+                        document.cookie = "rr_token=" + data.token + "; path=/; max-age=604800; SameSite=Lax";
+                    }
+                    localStorage.setItem("rideradar_user", JSON.stringify(data.user));
+                    window.location.href = redirectUrl;
+                } catch (err) {
+                    authAlert.textContent = err.message;
+                    authAlert.classList.remove("hidden");
+                }
+            });
+        }
+
+        // Dedicated page register submit
+        if (pageRegForm) {
+            pageRegForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                authAlert.classList.add("hidden");
+                const fullName = document.getElementById("page-reg-name").value.trim();
+                const email = document.getElementById("page-reg-email").value.trim();
+                const phone = document.getElementById("page-reg-phone").value.trim();
+                const password = document.getElementById("page-reg-password").value;
+
+                try {
+                    const res = await fetch("/api/auth/register", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ fullName, email, phone, password })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || !data.success) {
+                        throw new Error(data.error || "Registration failed.");
+                    }
+
+                    if (data.token) {
+                        localStorage.setItem("rr_token", data.token);
+                        document.cookie = "rr_token=" + data.token + "; path=/; max-age=604800; SameSite=Lax";
+                    }
+                    localStorage.setItem("rideradar_user", JSON.stringify(data.user));
+                    window.location.href = redirectUrl;
+                } catch (err) {
+                    authAlert.textContent = err.message;
+                    authAlert.classList.remove("hidden");
+                }
+            });
+        }
+    </script>
+</body>
+</html>
