@@ -25,7 +25,7 @@ In urban Indian centers (Delhi-NCR, Bengaluru, Mumbai, Hyderabad), millions of c
 ### Objectives
 - **Multi-Provider Comparison Engine:** Calculate realistic fare estimates for Uber, Ola, and Rapido based on distance, duration, category multipliers, and peak-hour surge pricing.
 - **Pure Java Embedded Web Server:** Serve both static assets and REST API endpoints using Java 17 standard built-in `com.sun.net.httpserver.HttpServer` (zero Spring Boot or heavy web frameworks).
-- **Relational JDBC Persistence:** Maintain relational tables (`users`, `ride_providers`, `ride_searches`, `fare_estimates`) in MySQL using secure environment configurations.
+- **Relational JDBC Persistence:** Maintain relational tables (`users`, `ride_providers`, `ride_searches`, `fare_estimates`, `favourite_routes`) in MySQL using secure environment configurations.
 - **Smart Recommendations:** Automatically compute commuter savings and assign actionable badges (**"Cheapest"**, **"Fastest"**, **"Popular Choice"**).
 
 ### Realistic Scope Boundaries
@@ -126,7 +126,7 @@ CREATE TABLE ride_searches (
     pickup_location VARCHAR(255) NOT NULL,
     drop_location VARCHAR(255) NOT NULL,
     distance_km DECIMAL(6,2) NOT NULL,
-    estimated_time_min INT NOT NULL,
+    estimated_duration_min INT NOT NULL,
     vehicle_type VARCHAR(50) NOT NULL DEFAULT 'ALL',
     search_timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE SET NULL
@@ -141,10 +141,21 @@ CREATE TABLE fare_estimates (
     base_fare DECIMAL(8,2) NOT NULL,
     surge_multiplier DECIMAL(4,2) DEFAULT 1.00,
     total_fare DECIMAL(8,2) NOT NULL,
-    estimated_duration_min INT NOT NULL,
+    estimated_time_min INT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (search_id) REFERENCES ride_searches(search_id) ON DELETE CASCADE,
     FOREIGN KEY (provider_id) REFERENCES ride_providers(provider_id) ON DELETE CASCADE
+);
+
+-- 5. Favourite Routes (user-owned saved routes)
+CREATE TABLE favourite_routes (
+    favourite_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    source VARCHAR(255) NOT NULL,
+    destination VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, source, destination),
+    FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE
 );
 ```
 
@@ -195,3 +206,15 @@ Open your browser and navigate to:
 
 **Q4: How does the application handle offline database scenarios?**  
 *Answer:* `ProviderDAO` and `DBConnection` include graceful fallbacks with predefined standard rate cards, ensuring the application remains interactive even if MySQL connection is briefly interrupted.
+
+## Project Structure and Verification
+
+- `src/main/java/com/rideradar/model`: Java domain models and vehicle categories.
+- `src/main/java/com/rideradar/dao`: JDBC persistence using prepared statements.
+- `src/main/java/com/rideradar/service`: validation and application business logic.
+- `src/main/java/com/rideradar/server`: embedded HTTP server and API handlers.
+- `src/main/resources/schema.sql`: additive, non-destructive MySQL schema for a fresh setup; runtime alignment preserves existing rows.
+- `src/main/resources/web`: responsive HTML, CSS and vanilla JavaScript frontend.
+- `src/test/java/com/rideradar`: JUnit 4 unit and MySQL-backed integration tests.
+
+Run the complete test suite from the repository root with `mvn test`. Tests that require MySQL are skipped only when `DB_USER` or `DB_PASSWORD` is not configured; with credentials present, connection or schema failures fail the tests. The application uses route estimates from OpenStreetMap/OSRM when available and its local corridor estimator as an offline fallback. Fare comparisons are estimates, not live provider quotes or bookings.

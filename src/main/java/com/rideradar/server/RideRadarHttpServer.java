@@ -510,18 +510,20 @@ public class RideRadarHttpServer {
                 return;
             }
 
-            // 1. Try loading from filesystem src/main/resources/web (allows instant UI edits)
-            File localFile = new File("src/main/resources/web" + path);
             byte[] fileBytes = null;
 
-            if (localFile.exists() && !localFile.isDirectory()) {
-                try (InputStream is = new FileInputStream(localFile)) {
+            // 1. Try classpath first (target/classes/web or packaged jar) - works in all environments
+            try (InputStream is = getClass().getResourceAsStream("/web" + path)) {
+                if (is != null) {
                     fileBytes = is.readAllBytes();
                 }
-            } else {
-                // 2. Try classpath (target/classes/web or packaged jar)
-                try (InputStream is = getClass().getResourceAsStream("/web" + path)) {
-                    if (is != null) {
+            }
+
+            // 2. Fallback to filesystem src/main/resources/web (allows instant UI edits in dev mode)
+            if (fileBytes == null) {
+                File localFile = new File("src/main/resources/web" + path);
+                if (localFile.exists() && !localFile.isDirectory()) {
+                    try (InputStream is = new FileInputStream(localFile)) {
                         fileBytes = is.readAllBytes();
                     }
                 }
@@ -529,15 +531,17 @@ public class RideRadarHttpServer {
 
             // 3. Fallback to index.html if navigating directly to root or HTML sub-routes
             if (fileBytes == null && (path.endsWith(".html") || !path.contains("."))) {
-                File fallbackIndex = new File("src/main/resources/web/index.html");
-                if (fallbackIndex.exists()) {
-                    try (InputStream is = new FileInputStream(fallbackIndex)) {
+                try (InputStream is = getClass().getResourceAsStream("/web/index.html")) {
+                    if (is != null) {
                         fileBytes = is.readAllBytes();
                         contentType = "text/html; charset=UTF-8";
                     }
-                } else {
-                    try (InputStream is = getClass().getResourceAsStream("/web/index.html")) {
-                        if (is != null) {
+                }
+                // Final fallback to filesystem index.html
+                if (fileBytes == null) {
+                    File fallbackIndex = new File("src/main/resources/web/index.html");
+                    if (fallbackIndex.exists()) {
+                        try (InputStream is = new FileInputStream(fallbackIndex)) {
                             fileBytes = is.readAllBytes();
                             contentType = "text/html; charset=UTF-8";
                         }

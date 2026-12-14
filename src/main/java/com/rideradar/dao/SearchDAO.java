@@ -3,11 +3,13 @@ package com.rideradar.dao;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
 import com.rideradar.config.DBConnection;
+import com.rideradar.exception.DatabaseException;
 import com.rideradar.model.RideSearch;
 
 /**
@@ -29,14 +31,16 @@ public class SearchDAO {
      * 
      * @param search RideSearch object
      * @return Generated search_id
+     * @throws DatabaseException if database operation fails
      */
-    public int saveSearch(RideSearch search) {
+    public int saveSearch(RideSearch search) throws DatabaseException {
         try (Connection con = DBConnection.getConnection()) {
-            if (con == null) return 0;
+            if (con == null) {
+                throw new DatabaseException("Database connection unavailable", null);
+            }
             return saveSearch(con, search);
-        } catch (Exception e) {
-            System.err.println("[SearchDAO] Notice while saving search: " + e.getMessage());
-            return 0;
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to save search: " + e.getMessage(), e);
         }
     }
 

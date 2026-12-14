@@ -25,6 +25,8 @@ document.addEventListener("DOMContentLoaded", () => {
     // DOM Elements - Navigation & Theme
     const themeToggleBtn = document.getElementById("theme-toggle-btn");
     const themeIcon = document.getElementById("theme-icon");
+    const mobileNavToggle = document.getElementById("mobile-nav-toggle");
+    const siteNavigation = document.getElementById("site-navigation");
     const userProfileBadge = document.getElementById("user-profile-badge");
     const navUsername = document.getElementById("nav-username");
     const logoutBtn = document.getElementById("logout-btn");
@@ -69,6 +71,25 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Initialize Theme
     initTheme();
+
+    // Mobile navigation keeps all existing links available without crowding
+    // the header on phones and small tablets.
+    if (mobileNavToggle && siteNavigation) {
+        mobileNavToggle.addEventListener("click", () => {
+            const isOpen = siteNavigation.classList.toggle("open");
+            mobileNavToggle.setAttribute("aria-expanded", String(isOpen));
+            mobileNavToggle.setAttribute("aria-label", isOpen ? "Close navigation" : "Open navigation");
+            mobileNavToggle.textContent = isOpen ? "×" : "☰";
+        });
+        siteNavigation.querySelectorAll("a").forEach(link => {
+            link.addEventListener("click", () => {
+                siteNavigation.classList.remove("open");
+                mobileNavToggle.setAttribute("aria-expanded", "false");
+                mobileNavToggle.setAttribute("aria-label", "Open navigation");
+                mobileNavToggle.textContent = "☰";
+            });
+        });
+    }
 
     // Initialize User Session
     initUserSession();
@@ -363,7 +384,7 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     });
 
-    // Form Submit: Perform Real-time Comparison
+    // Form Submit: Request a fare comparison from the backend.
     if (searchForm) {
         searchForm.addEventListener("submit", async (e) => {
             e.preventDefault();

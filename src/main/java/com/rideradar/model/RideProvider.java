@@ -6,6 +6,7 @@ package com.rideradar.model;
 public class RideProvider {
     private int providerId;
     private String providerName;
+    private String description;
     private String logoUrl;
     private double rating;
     private double baseFare;
@@ -40,6 +41,14 @@ public class RideProvider {
 
     public void setProviderName(String providerName) {
         this.providerName = providerName;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 
     public String getLogoUrl() {

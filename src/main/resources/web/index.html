@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RideRadar - Indian Cab Fare Comparison &amp; Mobility Intelligence</title>
-    <meta name="description" content="Compare cab fares across Uber, Ola, and Rapido in India. Check Auto, Bike, and Cab prices with live OSRM routing and surge transparency.">
+    <meta name="description" content="Compare estimated cab fares across Uber, Ola, and Rapido in India, with transparent rate-card calculations and route estimates.">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     
     <!-- Google Fonts -->
@@ -29,7 +29,7 @@
             </a>
 
             <!-- Dedicated Multi-Page Navigation -->
-            <nav class="nav-links">
+            <nav id="site-navigation" class="nav-links">
                 <a href="/" class="nav-item active">Home</a>
                 <a href="/compare" class="nav-item">Compare Rides</a>
                 <a href="/compare#map-section" class="nav-item">Live Map</a>
@@ -40,6 +40,7 @@
             </nav>
 
             <div class="nav-actions">
+                <button id="mobile-nav-toggle" class="mobile-nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="site-navigation">☰</button>
                 <!-- Light / Dark Theme Toggle Button -->
                 <button id="theme-toggle-btn" class="btn-theme-toggle" title="Toggle Light / Dark Mode" aria-label="Toggle Theme">
                     <span id="theme-icon">🌙</span>
@@ -63,13 +64,13 @@
             <div class="hero-grid">
                 <!-- Left Side: Content & Actions -->
                 <div class="hero-content">
-                    <div class="block-badge">REAL-TIME INDIAN MOBILITY INTELLIGENCE</div>
+                    <div class="block-badge">INDIAN MOBILITY FARE ESTIMATES</div>
                     <h1>
                         Compare Smarter. <br>
                         <span>Travel Better.</span>
                     </h1>
                     <p>
-                        Every ride. Every price. One smart decision. Automated OpenStreetMap road network routing and instantaneous price discovery across Uber, Ola, and Rapido without app switching or manual distance guessing.
+                        Compare transparent fare estimates across Uber, Ola, and Rapido. RideRadar uses OpenStreetMap routing when available and clearly labels its offline route estimate when it is not.
                     </p>
                     <div class="hero-cta-row">
                         <a href="/compare" class="btn-primary">
@@ -162,8 +163,8 @@
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M15 6l6 6-6 6"/></svg>
                             </div>
                             <div class="feature-panel-text">
-                                <strong>Accurate Road Distance</strong>
-                                <span>Calculated via OSRM driving engine across actual road geometry rather than aerial lines.</span>
+                                <strong>Road Route Transparency</strong>
+                                <span>Uses the OSRM driving engine when available, with an offline corridor estimate clearly identified as a fallback.</span>
                             </div>
                         </div>
 
@@ -221,7 +222,7 @@
                         </div>
                         <div>
                             <div class="stat-title">Automated Road Routing</div>
-                            <div class="stat-sub">Live OSRM Driving Calculations</div>
+                            <div class="stat-sub">OSRM routing with labeled offline fallback</div>
                         </div>
                     </div>
 
@@ -312,7 +313,7 @@
                     <div class="step-box">
                         <div class="step-number">3</div>
                         <h3>Tariff Engine</h3>
-                        <p>Backend calculates base, distance, duration tariffs and real-time peak hour surges.</p>
+                        <p>Backend calculates base, distance, and duration tariffs with a time-based peak-hour multiplier.</p>
                     </div>
 
                     <div class="step-box">
@@ -336,12 +337,12 @@
                 <div class="benefits-grid">
                     <div class="benefit-box">
                         <h3>All-in-One Fare Comparison</h3>
-                        <p>View Uber, Ola, and Rapido prices side-by-side in real-time. Never toggle between three separate apps while fares surge in front of you.</p>
+                        <p>View calculated Uber, Ola, and Rapido estimates side-by-side using the configured rate cards and selected route details.</p>
                     </div>
 
                     <div class="benefit-box">
-                        <h3>Save up to 40% on Commutes</h3>
-                        <p>RideRadar highlights the absolute cheapest provider instantly. Save an average of ₹50 to ₹180 on every single urban trip.</p>
+                        <h3>Spot the Lowest Estimate</h3>
+                        <p>RideRadar highlights the lowest calculated option so you can decide which provider app to check before booking.</p>
                     </div>
 
                     <div class="benefit-box">
@@ -374,7 +375,7 @@
                     <div class="int-left">
                         <div class="block-badge">OPENSTREETMAP &amp; OSRM ENGINE</div>
                         <h2>Smart Road Route Intelligence</h2>
-                        <p>Unlike naive estimators that compute straight-line distance, RideRadar simulates actual road networks across Indian corridors.</p>
+                        <p>RideRadar requests road-network routes when the external routing service is available and labels its local corridor fallback when it is not.</p>
                         
                         <div class="int-specs">
                             <div class="int-spec-item">
@@ -388,7 +389,7 @@
                             <div class="int-spec-item">
                                 <div class="spec-dot"></div>
                                 <div>
-                                    <strong style="color: var(--text-primary); font-size: 14px;">Actual Road Driving Distance:</strong>
+                                    <strong style="color: var(--text-primary); font-size: 14px;">Road Route When Available:</strong>
                                     <span style="color: var(--text-secondary); font-size: 13px;"> Queries the Open Source Routing Machine (OSRM) driving profile to compute real road kilometers, avoiding unrealistic aerial approximations.</span>
                                 </div>
                             </div>

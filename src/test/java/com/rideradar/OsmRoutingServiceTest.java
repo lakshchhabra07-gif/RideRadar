@@ -31,7 +31,8 @@ public class OsmRoutingServiceTest {
 
     @Test
     public void testManualDistanceOverridesAutomaticRouting() throws Exception {
-        if (DBConnection.testConnection()) {
+        if (DBConnection.hasConfiguredCredentials()) {
+            org.junit.Assert.assertTrue("Configured MySQL credentials must connect successfully.", DBConnection.testConnection());
             DatabaseInitializer.initializeOrThrow();
         }
         FareService fareService = new FareService();

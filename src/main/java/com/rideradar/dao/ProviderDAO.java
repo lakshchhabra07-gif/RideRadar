@@ -26,9 +26,6 @@ public class ProviderDAO {
      */
     public List<RideProvider> getActiveProviders() {
         List<RideProvider> providers = new ArrayList<>();
-        String sql = "SELECT provider_id, provider_name, description, is_active " +
-                     "FROM ride_providers WHERE is_active = 1 OR is_active IS TRUE " +
-                     "ORDER BY provider_id ASC";
 
         try (Connection con = DBConnection.getConnection()) {
             if (con == null) {
@@ -44,37 +41,25 @@ public class ProviderDAO {
 
     public List<RideProvider> getActiveProviders(Connection con) throws SQLException {
         List<RideProvider> providers = new ArrayList<>();
-        String sql = "SELECT provider_id, provider_name, description, is_active " +
+        String sql = "SELECT provider_id, provider_name, description, rating, base_fare, per_km_rate, per_min_rate, is_active " +
                      "FROM ride_providers WHERE is_active = 1 OR is_active IS TRUE ORDER BY provider_id ASC";
         try (PreparedStatement ps = con.prepareStatement(sql);
              ResultSet rs = ps.executeQuery()) {
 
-                while (rs.next()) {
-                    int id = rs.getInt("provider_id");
-                    String name = rs.getString("provider_name");
+            while (rs.next()) {
+                int id = rs.getInt("provider_id");
+                String name = rs.getString("provider_name");
+                String description = rs.getString("description");
+                double rating = rs.getDouble("rating");
+                double baseFare = rs.getDouble("base_fare");
+                double perKm = rs.getDouble("per_km_rate");
+                double perMin = rs.getDouble("per_min_rate");
 
-                    // Map provider baseline rates based on the provider identity
-                    double rating = 4.5;
-                    double baseFare = 45.0;
-                    double perKm = 14.5;
-                    double perMin = 2.5;
-
-                    if ("Ola".equalsIgnoreCase(name)) {
-                        rating = 4.2;
-                        baseFare = 40.0;
-                        perKm = 13.8;
-                        perMin = 2.2;
-                    } else if ("Rapido".equalsIgnoreCase(name)) {
-                        rating = 4.4;
-                        baseFare = 25.0;
-                        perKm = 10.0;
-                        perMin = 1.5;
-                    }
-
-                    RideProvider provider = new RideProvider(id, name, rating, baseFare, perKm, perMin);
-                    providers.add(provider);
-                }
+                RideProvider provider = new RideProvider(id, name, rating, baseFare, perKm, perMin);
+                provider.setDescription(description);
+                providers.add(provider);
             }
+        }
 
         if (providers.isEmpty()) {
             return getDefaultProviders();

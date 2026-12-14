@@ -205,7 +205,6 @@ public class FareService {
         for (FareEstimate fe : estimates) {
             if (fe != cheapest && fe != fastest && fe.getSurgeMultiplier() <= 1.15) {
                 fe.setBadge("Popular Choice");
-                break;
             }
         }
     }

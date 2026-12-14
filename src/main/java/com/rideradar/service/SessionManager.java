@@ -22,6 +22,7 @@ public class SessionManager {
 
     /**
      * Creates and registers a new session token for the given authenticated user.
+     * Also cleans up expired sessions to prevent memory leaks.
      * @param user Authenticated user
      * @return Cryptographically secure session token
      */
@@ -29,12 +30,27 @@ public class SessionManager {
         if (user == null) {
             return null;
         }
+        // Clean up expired sessions before creating new one
+        cleanupExpiredSessions();
+
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         long now = System.currentTimeMillis();
         ACTIVE_SESSIONS.put(token, new SessionRecord(user, now, now));
         return token;
+    }
+
+    /**
+     * Removes expired sessions from the map to prevent memory leaks.
+     * Called automatically when creating new sessions.
+     */
+    private static void cleanupExpiredSessions() {
+        long now = System.currentTimeMillis();
+        ACTIVE_SESSIONS.entrySet().removeIf(entry -> {
+            SessionRecord session = entry.getValue();
+            return (now - session.createdAt >= maxLifetimeMillis) || (now - session.lastAccessAt >= idleTimeoutMillis);
+        });
     }
 
     /**

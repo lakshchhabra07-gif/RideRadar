@@ -30,8 +30,9 @@ public class DatabaseContractTest {
 
     @Test
     public void databaseUnavailableDoesNotInventAReservableSearchId() throws Exception {
-        boolean databaseAvailable = DBConnection.testConnection();
+        boolean databaseAvailable = DBConnection.hasConfiguredCredentials();
         if (databaseAvailable) {
+            assertTrue("Configured MySQL credentials must connect successfully.", DBConnection.testConnection());
             DatabaseInitializer.initializeOrThrow();
         }
         RideSearch result = new FareService().compareFares(null, "Connaught Place", "Noida", 10.0, "BIKE", 1.0);

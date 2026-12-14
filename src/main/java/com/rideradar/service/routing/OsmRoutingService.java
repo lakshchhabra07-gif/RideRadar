@@ -94,6 +94,7 @@ public class OsmRoutingService {
 
     /**
      * Geocodes a text location query into [latitude, longitude].
+     * Retries up to 2 times with exponential backoff on transient failures.
      */
     public double[] geocodeLocation(String query) {
         String cacheKey = query.toLowerCase().replaceAll("[^a-z0-9]", " ").replaceAll("\\s+", " ").trim();
@@ -101,43 +102,62 @@ public class OsmRoutingService {
             return GEO_CACHE.get(cacheKey);
         }
 
-        try {
-            // Append India context if not already present to improve accuracy for Indian landmarks
-            String searchQuery = query;
-            if (!searchQuery.toLowerCase().contains("india") && !searchQuery.toLowerCase().contains("punjab") 
-                && !searchQuery.toLowerCase().contains("delhi") && !searchQuery.toLowerCase().contains("chandigarh")) {
-                searchQuery = query + ", India";
-            }
+        // Append India context if not already present to improve accuracy for Indian landmarks
+        String searchQuery = query;
+        String lowerQuery = query.toLowerCase();
+        if (!lowerQuery.contains("india") && !lowerQuery.contains("punjab")
+            && !lowerQuery.contains("delhi") && !lowerQuery.contains("chandigarh")
+            && !lowerQuery.contains("mumbai") && !lowerQuery.contains("bangalore")
+            && !lowerQuery.contains("hyderabad") && !lowerQuery.contains("chennai")
+            && !lowerQuery.contains("kolkata") && !lowerQuery.contains("pune")
+            && !lowerQuery.contains("ahmedabad") && !lowerQuery.contains("jaipur")) {
+            searchQuery = query + ", India";
+        }
 
-            String url = NOMINATIM_URL + "?q=" + URLEncoder.encode(searchQuery, StandardCharsets.UTF_8)
-                    + "&format=json&limit=1&countrycodes=in";
+        String url = NOMINATIM_URL + "?q=" + URLEncoder.encode(searchQuery, StandardCharsets.UTF_8)
+                + "&format=json&limit=1&countrycodes=in";
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .header("User-Agent", USER_AGENT)
-                    .header("Accept", "application/json")
-                    .timeout(Duration.ofSeconds(4))
-                    .GET()
-                    .build();
+        int maxRetries = 2;
+        for (int attempt = 0; attempt <= maxRetries; attempt++) {
+            try {
+                HttpRequest request = HttpRequest.newBuilder()
+                        .uri(URI.create(url))
+                        .header("User-Agent", USER_AGENT)
+                        .header("Accept", "application/json")
+                        .timeout(Duration.ofSeconds(4))
+                        .GET()
+                        .build();
 
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
-            if (response.statusCode() == 200) {
-                JsonArray array = JsonParser.parseString(response.body()).getAsJsonArray();
-                if (array.size() > 0) {
-                    JsonObject first = array.get(0).getAsJsonObject();
-                    double lat = first.get("lat").getAsDouble();
-                    double lon = first.get("lon").getAsDouble();
-                    String displayName = first.has("display_name") ? first.get("display_name").getAsString() : query;
+                if (response.statusCode() == 200) {
+                    JsonArray array = JsonParser.parseString(response.body()).getAsJsonArray();
+                    if (array.size() > 0) {
+                        JsonObject first = array.get(0).getAsJsonObject();
+                        double lat = first.get("lat").getAsDouble();
+                        double lon = first.get("lon").getAsDouble();
+                        String displayName = first.has("display_name") ? first.get("display_name").getAsString() : query;
 
-                    double[] coords = new double[]{lat, lon};
-                    GEO_CACHE.put(cacheKey, coords);
-                    DISPLAY_NAME_CACHE.put(cacheKey, displayName);
-                    return coords;
+                        double[] coords = new double[]{lat, lon};
+                        GEO_CACHE.put(cacheKey, coords);
+                        DISPLAY_NAME_CACHE.put(cacheKey, displayName);
+                        return coords;
+                    }
+                } else if (response.statusCode() == 429) {
+                    // Rate limited - wait before retry
+                    if (attempt < maxRetries) {
+                        Thread.sleep(1000L * (attempt + 1));
+                        continue;
+                    }
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            } catch (Exception e) {
+                if (attempt == maxRetries) {
+                    System.err.println("[OsmRoutingService] Geocoding failed for '" + query + "' after " + (maxRetries + 1) + " attempts: " + e.getMessage());
                 }
             }
-        } catch (Exception e) {
-            System.err.println("[OsmRoutingService] Geocoding notice for '" + query + "': " + e.getMessage());
         }
 
         return null;
@@ -145,55 +165,70 @@ public class OsmRoutingService {
 
     /**
      * Calls OSRM Driving Route API using coordinates: lon1,lat1;lon2,lat2
+     * Retries up to 2 times with exponential backoff on transient failures.
      */
     private RouteResult fetchOsrmRoute(double[] pickupCoords, double[] dropCoords, String pickup, String drop) {
-        try {
-            double lat1 = pickupCoords[0];
-            double lon1 = pickupCoords[1];
-            double lat2 = dropCoords[0];
-            double lon2 = dropCoords[1];
+        double lat1 = pickupCoords[0];
+        double lon1 = pickupCoords[1];
+        double lat2 = dropCoords[0];
+        double lon2 = dropCoords[1];
 
-            // OSRM format: /route/v1/driving/{lon1},{lat1};{lon2},{lat2}?overview=full&geometries=geojson
-            String osrmEndpoint = OSRM_URL + lon1 + "," + lat1 + ";" + lon2 + "," + lat2 + "?overview=full&geometries=geojson";
+        // OSRM format: /route/v1/driving/{lon1},{lat1};{lon2},{lat2}?overview=full&geometries=geojson
+        String osrmEndpoint = OSRM_URL + lon1 + "," + lat1 + ";" + lon2 + "," + lat2 + "?overview=full&geometries=geojson";
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(osrmEndpoint))
-                    .header("User-Agent", USER_AGENT)
-                    .header("Accept", "application/json")
-                    .timeout(Duration.ofSeconds(4))
-                    .GET()
-                    .build();
+        int maxRetries = 2;
+        for (int attempt = 0; attempt <= maxRetries; attempt++) {
+            try {
+                HttpRequest request = HttpRequest.newBuilder()
+                        .uri(URI.create(osrmEndpoint))
+                        .header("User-Agent", USER_AGENT)
+                        .header("Accept", "application/json")
+                        .timeout(Duration.ofSeconds(4))
+                        .GET()
+                        .build();
 
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
 
-            if (response.statusCode() == 200) {
-                JsonObject json = JsonParser.parseString(response.body()).getAsJsonObject();
-                if ("Ok".equalsIgnoreCase(json.get("code").getAsString())) {
-                    JsonArray routes = json.getAsJsonArray("routes");
-                    if (routes.size() > 0) {
-                        JsonObject primaryRoute = routes.get(0).getAsJsonObject();
-                        double distanceMeters = primaryRoute.get("distance").getAsDouble();
-                        double durationSeconds = primaryRoute.get("duration").getAsDouble();
+                if (response.statusCode() == 200) {
+                    JsonObject json = JsonParser.parseString(response.body()).getAsJsonObject();
+                    if ("Ok".equalsIgnoreCase(json.get("code").getAsString())) {
+                        JsonArray routes = json.getAsJsonArray("routes");
+                        if (routes.size() > 0) {
+                            JsonObject primaryRoute = routes.get(0).getAsJsonObject();
+                            double distanceMeters = primaryRoute.get("distance").getAsDouble();
+                            double durationSeconds = primaryRoute.get("duration").getAsDouble();
 
-                        double distanceKm = Math.round((distanceMeters / 1000.0) * 100.0) / 100.0;
-                        int durationMin = (int) Math.round(durationSeconds / 60.0);
+                            double distanceKm = Math.round((distanceMeters / 1000.0) * 100.0) / 100.0;
+                            int durationMin = (int) Math.round(durationSeconds / 60.0);
 
-                        String pickName = DISPLAY_NAME_CACHE.getOrDefault(pickup.toLowerCase().trim(), pickup);
-                        String dropName = DISPLAY_NAME_CACHE.getOrDefault(drop.toLowerCase().trim(), drop);
+                            String pickName = DISPLAY_NAME_CACHE.getOrDefault(pickup.toLowerCase().trim(), pickup);
+                            String dropName = DISPLAY_NAME_CACHE.getOrDefault(drop.toLowerCase().trim(), drop);
 
-                        String geometryJson = null;
-                        if (primaryRoute.has("geometry")) {
-                            geometryJson = primaryRoute.get("geometry").toString();
+                            String geometryJson = null;
+                            if (primaryRoute.has("geometry")) {
+                                geometryJson = primaryRoute.get("geometry").toString();
+                            }
+
+                            System.out.println("[OsmRoutingService] OSRM Route: " + distanceKm + " km, " + durationMin + " mins");
+                            return new RouteResult(distanceKm, durationMin, "OpenStreetMap / OSRM Live Road Routing", true,
+                                                   pickName, dropName, pickupCoords, dropCoords, geometryJson);
                         }
-
-                        System.out.println("[OsmRoutingService] OSRM Route: " + distanceKm + " km, " + durationMin + " mins");
-                        return new RouteResult(distanceKm, durationMin, "OpenStreetMap / OSRM Live Road Routing", true, 
-                                               pickName, dropName, pickupCoords, dropCoords, geometryJson);
+                    }
+                } else if (response.statusCode() == 429 || response.statusCode() >= 500) {
+                    // Rate limited or server error - wait before retry
+                    if (attempt < maxRetries) {
+                        Thread.sleep(1000L * (attempt + 1));
+                        continue;
                     }
                 }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            } catch (Exception e) {
+                if (attempt == maxRetries) {
+                    System.err.println("[OsmRoutingService] OSRM route fetch failed after " + (maxRetries + 1) + " attempts: " + e.getMessage());
+                }
             }
-        } catch (Exception e) {
-            System.err.println("[OsmRoutingService] OSRM route fetch notice: " + e.getMessage());
         }
         return null;
     }

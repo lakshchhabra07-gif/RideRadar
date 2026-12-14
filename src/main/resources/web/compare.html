@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Compare Rides - RideRadar India</title>
-    <meta name="description" content="Real-time multi-provider fare comparison across Uber, Ola, and Rapido with automated OSRM road distance routing and interactive Leaflet map.">
+    <meta name="description" content="Compare estimated Uber, Ola, and Rapido fares using transparent rate cards, route estimates, and an interactive map.">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
     
     <!-- Google Fonts -->
@@ -43,7 +43,7 @@
             </a>
 
             <!-- Dedicated Multi-Page Navigation -->
-            <nav class="nav-links">
+            <nav id="site-navigation" class="nav-links">
                 <a href="/" class="nav-item">Home</a>
                 <a href="/compare" class="nav-item active">Compare Rides</a>
                 <a href="/compare#map-section" class="nav-item">Live Map</a>
@@ -54,6 +54,7 @@
             </nav>
 
             <div class="nav-actions">
+                <button id="mobile-nav-toggle" class="mobile-nav-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="site-navigation">☰</button>
                 <!-- Light / Dark Theme Toggle Button -->
                 <button id="theme-toggle-btn" class="btn-theme-toggle" title="Toggle Light / Dark Mode" aria-label="Toggle Theme">
                     <span id="theme-icon">🌙</span>
@@ -76,8 +77,8 @@
         <div class="page-intro-header">
             <div class="block-container">
                 <div class="block-badge">FARES &amp; ROUTE DISCOVERY</div>
-                <h1>Real-Time Cab Fare Comparison</h1>
-                <p>Enter origin and destination landmarks. Automatic OSRM geocodes coordinates, traces actual road corridors, and calculates tariffs across Uber, Ola, and Rapido.</p>
+                <h1>Compare Cab Fare Estimates</h1>
+                <p>Enter origin and destination landmarks to compare rate-card estimates across Uber, Ola, and Rapido. OSRM routing is used when available; an offline corridor fallback is identified in the result.</p>
             </div>
         </div>
 
@@ -217,7 +218,7 @@
                 <!-- Pricing Notice Disclaimer -->
                 <div style="background: var(--bg-block); border: 1px solid var(--border-subtle); padding: 16px 20px; border-radius: var(--radius-md); font-size: 13px; color: var(--text-secondary); display: flex; gap: 12px; align-items: center; margin-top: 24px;">
                     <span style="font-size: 20px;">ℹ️</span>
-                    <p style="margin: 0; line-height: 1.5;"><strong>Pricing Transparency Notice:</strong> Fares are computed using standard Indian ride-hailing baseline rate matrices (base fare + distance charge + duration charge + real-time surge multiplier). Calculated fares are realistic estimates and clearly distinguished from live mobile checkout quotations.</p>
+                    <p style="margin: 0; line-height: 1.5;"><strong>Pricing Transparency Notice:</strong> Fares are estimates computed from configured base, distance, and duration rates with a time-based surge multiplier. They are not live provider checkout quotations.</p>
                 </div>
             </section>
 

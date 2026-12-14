@@ -64,6 +64,28 @@ public class DatabaseInitializer {
             }
         }
 
+        // Ensure rate columns exist (added in schema.sql but may be missing in existing tables)
+        if (!hasColumn(conn.getMetaData(), "ride_providers", "rating")) {
+            stmt.executeUpdate("ALTER TABLE ride_providers ADD COLUMN rating DECIMAL(2,1) DEFAULT 4.2");
+            stmt.executeUpdate("UPDATE ride_providers SET rating = CASE LOWER(provider_name) " +
+                    "WHEN 'uber' THEN 4.5 WHEN 'ola' THEN 4.2 WHEN 'rapido' THEN 4.4 ELSE 4.2 END");
+        }
+        if (!hasColumn(conn.getMetaData(), "ride_providers", "base_fare")) {
+            stmt.executeUpdate("ALTER TABLE ride_providers ADD COLUMN base_fare DECIMAL(6,2) DEFAULT 30.00");
+            stmt.executeUpdate("UPDATE ride_providers SET base_fare = CASE LOWER(provider_name) " +
+                    "WHEN 'uber' THEN 45.00 WHEN 'ola' THEN 40.00 WHEN 'rapido' THEN 25.00 ELSE 30.00 END");
+        }
+        if (!hasColumn(conn.getMetaData(), "ride_providers", "per_km_rate")) {
+            stmt.executeUpdate("ALTER TABLE ride_providers ADD COLUMN per_km_rate DECIMAL(6,2) DEFAULT 12.50");
+            stmt.executeUpdate("UPDATE ride_providers SET per_km_rate = CASE LOWER(provider_name) " +
+                    "WHEN 'uber' THEN 14.50 WHEN 'ola' THEN 13.80 WHEN 'rapido' THEN 10.00 ELSE 12.50 END");
+        }
+        if (!hasColumn(conn.getMetaData(), "ride_providers", "per_min_rate")) {
+            stmt.executeUpdate("ALTER TABLE ride_providers ADD COLUMN per_min_rate DECIMAL(6,2) DEFAULT 2.00");
+            stmt.executeUpdate("UPDATE ride_providers SET per_min_rate = CASE LOWER(provider_name) " +
+                    "WHEN 'uber' THEN 2.50 WHEN 'ola' THEN 2.20 WHEN 'rapido' THEN 1.50 ELSE 2.00 END");
+        }
+
         if (!hasColumn(conn.getMetaData(), "ride_searches", "estimated_duration_min")) {
             stmt.executeUpdate("ALTER TABLE ride_searches ADD COLUMN estimated_duration_min INT NOT NULL DEFAULT 0");
             if (hasColumn(conn.getMetaData(), "ride_searches", "estimated_time_min")) {

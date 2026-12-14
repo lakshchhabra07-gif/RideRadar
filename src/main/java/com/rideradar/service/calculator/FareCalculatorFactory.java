@@ -22,6 +22,9 @@ public class FareCalculatorFactory {
             return calculators.get("uber");
         }
         FareCalculator calc = calculators.get(providerName.trim().toLowerCase());
-        return (calc != null) ? calc : new UberFareCalculator();
+        if (calc == null) {
+            throw new IllegalArgumentException("Unknown fare calculator provider: " + providerName + ". Supported: Uber, Ola, Rapido");
+        }
+        return calc;
     }
 }

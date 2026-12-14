@@ -30,6 +30,8 @@ public class FareEstimate {
 
     /**
      * Original 5-parameter constructor preserved for 100% backward compatibility.
+     * Used when loading from database where only base_fare, surge_multiplier, total_fare are stored.
+     * Subtotal is approximated as totalFare / surgeMultiplier.
      */
     public FareEstimate(String providerName,
                         double baseFare,
@@ -42,7 +44,7 @@ public class FareEstimate {
         this.surgeMultiplier = surgeMultiplier;
         this.totalFare = totalFare;
         this.estimatedTimeMin = estimatedTimeMin;
-        this.subtotal = baseFare;
+        this.subtotal = (surgeMultiplier > 0) ? Math.round((totalFare / surgeMultiplier) * 100.0) / 100.0 : totalFare;
     }
 
     /**

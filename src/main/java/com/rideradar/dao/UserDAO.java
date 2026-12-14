@@ -111,25 +111,29 @@ public class UserDAO {
     /**
      * Finds a user by ID.
      */
-    public User findById(int userId) {
+    public User findById(int userId) throws DatabaseException {
         String sql = "SELECT user_id, full_name, email, phone, created_at FROM users WHERE user_id = ?";
 
-        try (Connection con = DBConnection.getConnection();
-             PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setInt(1, userId);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                User user = new User();
-                user.setUserId(rs.getInt("user_id"));
-                user.setFullName(rs.getString("full_name"));
-                user.setEmail(rs.getString("email"));
-                user.setPhone(rs.getString("phone"));
-                user.setCreatedAt(rs.getString("created_at"));
-                return user;
+        try (Connection con = DBConnection.getConnection()) {
+            if (con == null) {
+                throw new DatabaseException("Database connection unavailable", null);
+            }
+            try (PreparedStatement ps = con.prepareStatement(sql)) {
+                ps.setInt(1, userId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        User user = new User();
+                        user.setUserId(rs.getInt("user_id"));
+                        user.setFullName(rs.getString("full_name"));
+                        user.setEmail(rs.getString("email"));
+                        user.setPhone(rs.getString("phone"));
+                        user.setCreatedAt(rs.getString("created_at"));
+                        return user;
+                    }
                 }
             }
-        } catch (Exception e) {
-            e.printStackTrace();
+        } catch (SQLException e) {
+            throw new DatabaseException("Failed to find user by ID: " + e.getMessage(), e);
         }
         return null;
     }
