@@ -57,6 +57,8 @@ document.addEventListener("DOMContentLoaded", () => {
     const historyPageList = document.getElementById("history-page-list");
     const historySearchFilter = document.getElementById("history-search-filter");
     const refreshHistoryBtn = document.getElementById("refresh-history-btn");
+    const favouriteRoutesList = document.getElementById("favourite-routes-list");
+    const saveFavouriteBtn = document.getElementById("save-favourite-btn");
     let allHistoryRecords = [];
 
     // DOM Elements - Fare Breakdown Modal
@@ -77,6 +79,9 @@ document.addEventListener("DOMContentLoaded", () => {
     // Load History (if on history page)
     if (historyPageList) {
         loadSearchHistory();
+    }
+    if (favouriteRoutesList) {
+        loadFavouriteRoutes();
     }
 
     // Auto-fill from URL parameters (e.g. /compare?pickup=...&drop=...)
@@ -414,6 +419,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 currentSearch = await response.json();
                 currentEstimates = currentSearch.estimates || [];
+                if (saveFavouriteBtn) {
+                    saveFavouriteBtn.disabled = false;
+                    saveFavouriteBtn.textContent = "Save Route";
+                }
 
                 sortEstimates("price");
                 updateResultsSummary();
@@ -565,6 +574,9 @@ document.addEventListener("DOMContentLoaded", () => {
             const card = document.createElement("div");
             const isCheapest = Math.abs(est.totalFare - lowestFare) < 0.5;
             card.className = `commercial-fare-card ${isCheapest ? 'cheapest-option' : ''}`;
+            const distanceRateText = Number.isFinite(est.perKmRate)
+                ? `₹${est.perKmRate}/km`
+                : `Distance: ₹${Number(est.distanceFare || 0).toFixed(2)}`;
 
             const providerClass = (est.providerName || "").toLowerCase();
             let brandColor = "#0284c7";
@@ -613,7 +625,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
                     <div class="card-breakdown-row">
                         <span>Base: ₹${Math.round(est.baseFare)}</span>
-                        <span>₹${est.perKmRate}/km</span>
+                        <span>${distanceRateText}</span>
                         <span>Surge: ${est.surgeMultiplier.toFixed(2)}x</span>
                     </div>
                 </div>
@@ -646,7 +658,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     <strong style="color: var(--text-primary);">₹${est.baseFare.toFixed(2)}</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
-                    <span style="color: var(--text-secondary);">Distance Fare (${currentSearch ? currentSearch.distanceKm : 0} km @ ₹${est.perKmRate}/km)</span>
+                    <span style="color: var(--text-secondary);">Distance Fare (${currentSearch ? currentSearch.distanceKm : 0} km)</span>
                     <strong style="color: var(--text-primary);">₹${est.distanceFare.toFixed(2)}</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; border-bottom: 1px solid var(--border-subtle); padding-bottom: 8px;">
@@ -770,7 +782,107 @@ document.addEventListener("DOMContentLoaded", () => {
         refreshHistoryBtn.addEventListener("click", loadSearchHistory);
     }
 
-    // ---------------- 8. FAQ Accordion ----------------
+    // ---------------- 8. Favourite Routes ----------------
+    async function loadFavouriteRoutes() {
+        if (!favouriteRoutesList) return;
+        try {
+            const response = await fetch("/api/favourites", { headers: getAuthHeaders() });
+            if (response.status === 401) {
+                redirectToLogin();
+                return;
+            }
+            if (!response.ok) throw new Error("Could not load favourite routes.");
+            renderFavouriteRoutes(await response.json());
+        } catch (err) {
+            favouriteRoutesList.textContent = err.message;
+        }
+    }
+
+    function renderFavouriteRoutes(routes) {
+        favouriteRoutesList.innerHTML = "";
+        if (!routes || routes.length === 0) {
+            favouriteRoutesList.textContent = "No favourite routes saved yet.";
+            return;
+        }
+
+        routes.forEach(route => {
+            const card = document.createElement("div");
+            card.className = "history-record-card";
+
+            const routeText = document.createElement("div");
+            routeText.className = "record-route-title";
+            routeText.textContent = `${route.source} -> ${route.destination}`;
+
+            const details = document.createElement("div");
+            details.className = "record-metrics-row";
+            details.textContent = `Saved: ${route.createdAt || "Recent"}`;
+
+            const content = document.createElement("div");
+            content.append(routeText, details);
+
+            const actions = document.createElement("div");
+            const reuse = document.createElement("a");
+            reuse.className = "btn-primary-sm";
+            reuse.href = `/compare?pickup=${encodeURIComponent(route.source)}&drop=${encodeURIComponent(route.destination)}`;
+            reuse.textContent = "Search Again";
+
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "btn-secondary";
+            remove.style.cssText = "margin-left: 8px; padding: 8px 12px; font-size: 12px;";
+            remove.textContent = "Remove";
+            remove.addEventListener("click", () => removeFavouriteRoute(route.favouriteId));
+
+            actions.append(reuse, remove);
+            card.append(content, actions);
+            favouriteRoutesList.appendChild(card);
+        });
+    }
+
+    async function removeFavouriteRoute(favouriteId) {
+        try {
+            const response = await fetch(`/api/favourites/${favouriteId}`, {
+                method: "DELETE",
+                headers: getAuthHeaders()
+            });
+            if (response.status === 401) {
+                redirectToLogin();
+                return;
+            }
+            if (!response.ok) throw new Error("Could not remove favourite route.");
+            await loadFavouriteRoutes();
+        } catch (err) {
+            alert(err.message);
+        }
+    }
+
+    if (saveFavouriteBtn) {
+        saveFavouriteBtn.addEventListener("click", async () => {
+            if (!currentSearch) return;
+            try {
+                const response = await fetch("/api/favourites", {
+                    method: "POST",
+                    headers: getAuthHeaders(),
+                    body: JSON.stringify({
+                        source: currentSearch.pickupLocation,
+                        destination: currentSearch.dropLocation
+                    })
+                });
+                const data = await response.json();
+                if (response.status === 401) {
+                    redirectToLogin();
+                    return;
+                }
+                if (!response.ok) throw new Error(data.error || "Could not save favourite route.");
+                saveFavouriteBtn.textContent = "Route Saved";
+                saveFavouriteBtn.disabled = true;
+            } catch (err) {
+                alert(err.message);
+            }
+        });
+    }
+
+    // ---------------- 9. FAQ Accordion ----------------
     document.querySelectorAll(".faq-q").forEach(question => {
         question.addEventListener("click", () => {
             const card = question.closest(".faq-card");

@@ -4,6 +4,8 @@ import java.sql.Connection;
 import java.sql.DatabaseMetaData;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * DatabaseInitializer - Safely verifies that required tables and providers exist
@@ -20,23 +22,25 @@ public class DatabaseInitializer {
 
             try (Statement stmt = conn.createStatement()) {
                 alignExistingSchema(conn, stmt);
-                // Ensure default providers are present if table is empty
-                try (ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM ride_providers")) {
-                    if (rs.next() && rs.getInt(1) == 0) {
-                        stmt.executeUpdate(
-                            "INSERT INTO ride_providers (provider_id, provider_name, description, is_active) VALUES " +
-                            "(1, 'Uber', 'Cab and ride booking service', 1)," +
-                            "(2, 'Ola', 'Ride-hailing service', 1)," +
-                            "(3, 'Rapido', 'Bike and cab ride service', 1)"
-                        );
-                        System.out.println("[DatabaseInitializer] Default ride_providers inserted.");
-                    }
-                }
+                ensureDefaultProviders(stmt);
 
                 System.out.println("[DatabaseInitializer] Database verified successfully.");
             }
         } catch (Exception e) {
             System.err.println("[DatabaseInitializer] Notice: " + e.getMessage());
+        }
+    }
+
+    /** Runs schema alignment and reports database failures to verification callers. */
+    public static void initializeOrThrow() throws Exception {
+        try (Connection conn = DBConnection.getConnection()) {
+            if (conn == null) {
+                throw new java.sql.SQLException("Database connection is unavailable.");
+            }
+            try (Statement stmt = conn.createStatement()) {
+                alignExistingSchema(conn, stmt);
+                ensureDefaultProviders(stmt);
+            }
         }
     }
 
@@ -72,6 +76,12 @@ public class DatabaseInitializer {
                 stmt.executeUpdate("UPDATE ride_searches SET search_timestamp = searched_at WHERE searched_at IS NOT NULL");
             }
         }
+        if (!hasColumn(conn.getMetaData(), "ride_searches", "vehicle_type")) {
+            stmt.executeUpdate("ALTER TABLE ride_searches ADD COLUMN vehicle_type VARCHAR(50) NOT NULL DEFAULT 'ALL'");
+        }
+        if (!hasColumn(conn.getMetaData(), "fare_estimates", "vehicle_type")) {
+            stmt.executeUpdate("ALTER TABLE fare_estimates ADD COLUMN vehicle_type VARCHAR(50) NOT NULL DEFAULT 'CAB_ECONOMY'");
+        }
 
         String redundantUniqueIndex = null;
         try (ResultSet indexes = stmt.executeQuery("SHOW INDEX FROM fare_estimates")) {
@@ -86,7 +96,47 @@ public class DatabaseInitializer {
             }
         }
         if (redundantUniqueIndex != null) {
-            stmt.executeUpdate("ALTER TABLE fare_estimates DROP INDEX `" + redundantUniqueIndex.replace("`", "``") + "`");
+            dropForeignKeysUsingIndex(conn, stmt, "fare_estimates", "search_id");
+            stmt.executeUpdate("ALTER TABLE fare_estimates DROP INDEX `" + escapeIdentifier(redundantUniqueIndex) + "`");
+            stmt.executeUpdate("ALTER TABLE fare_estimates ADD CONSTRAINT fk_fare_estimates_search_id " +
+                    "FOREIGN KEY (search_id) REFERENCES ride_searches(search_id) ON DELETE CASCADE");
+        }
+    }
+
+    private static void dropForeignKeysUsingIndex(Connection conn, Statement stmt,
+                                                   String table, String column) throws Exception {
+        List<String> foreignKeys = new ArrayList<>();
+        String sql = "SELECT DISTINCT CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE " +
+                "WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? " +
+                "AND REFERENCED_TABLE_NAME = 'ride_searches' AND REFERENCED_COLUMN_NAME = 'search_id'";
+        try (java.sql.PreparedStatement query = conn.prepareStatement(sql)) {
+            query.setString(1, table);
+            query.setString(2, column);
+            try (ResultSet results = query.executeQuery()) {
+                while (results.next()) foreignKeys.add(results.getString(1));
+            }
+        }
+        for (String foreignKey : foreignKeys) {
+            stmt.executeUpdate("ALTER TABLE `" + escapeIdentifier(table) + "` DROP FOREIGN KEY `" +
+                    escapeIdentifier(foreignKey) + "`");
+        }
+    }
+
+    private static String escapeIdentifier(String identifier) {
+        return identifier.replace("`", "``");
+    }
+
+    private static void ensureDefaultProviders(Statement stmt) throws Exception {
+        try (ResultSet rs = stmt.executeQuery("SELECT COUNT(*) FROM ride_providers")) {
+            if (rs.next() && rs.getInt(1) == 0) {
+                stmt.executeUpdate(
+                    "INSERT INTO ride_providers (provider_id, provider_name, description, is_active) VALUES " +
+                    "(1, 'Uber', 'Cab and ride booking service', 1)," +
+                    "(2, 'Ola', 'Ride-hailing service', 1)," +
+                    "(3, 'Rapido', 'Bike and cab ride service', 1)"
+                );
+                System.out.println("[DatabaseInitializer] Default ride_providers inserted.");
+            }
         }
     }
 

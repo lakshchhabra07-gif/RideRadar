@@ -37,7 +37,8 @@ public class UserDAO {
 
             try (PreparedStatement ps = con.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
                 ps.setString(1, fullName);
-                ps.setString(2, email.trim().toLowerCase());
+                String normalizedEmail = email.trim().toLowerCase();
+                ps.setString(2, normalizedEmail);
                 ps.setString(3, passwordHash);
                 ps.setString(4, phone);
 
@@ -46,7 +47,7 @@ public class UserDAO {
                     try (ResultSet rs = ps.getGeneratedKeys()) {
                         if (rs.next()) {
                         int userId = rs.getInt(1);
-                        return new User(userId, fullName, email, phone);
+                        return new User(userId, fullName, normalizedEmail, phone);
                         }
                     }
                 }

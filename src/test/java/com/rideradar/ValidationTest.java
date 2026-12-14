@@ -21,4 +21,14 @@ public class ValidationTest {
         FareService service = new FareService();
         service.compareFares(null, "Delhi Airport", "Delhi Airport", 5.0, "ALL", 1.0);
     }
+
+    @Test(expected = ValidationException.class)
+    public void testNonFiniteDistanceThrowsValidationException() throws ValidationException {
+        new FareService().compareFares(null, "Delhi Airport", "Connaught Place", Double.NaN, "ALL", 1.0);
+    }
+
+    @Test(expected = ValidationException.class)
+    public void testOutOfRangeSurgeThrowsValidationException() throws ValidationException {
+        new FareService().compareFares(null, "Delhi Airport", "Connaught Place", 10.0, "ALL", 3.0);
+    }
 }

@@ -3,6 +3,9 @@ package com.rideradar.config;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
  * DBConnection - Database Connection Manager for RideRadar.
@@ -18,29 +21,54 @@ public class DBConnection {
     private static final String DEFAULT_URL = 
         "jdbc:mysql://localhost:3306/rideradar_db?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&connectTimeout=2000&socketTimeout=2000";
 
-    /**
-     * Retrieve database URL from environment variable DB_URL, or use default.
-     */
+    /** Retrieve DB_URL from the process environment, then local .env, or use the safe default. */
     private static String getUrl() {
-        String envUrl = System.getenv("DB_URL");
+        String envUrl = getConfigValue("DB_URL");
         return (envUrl != null && !envUrl.trim().isEmpty()) ? envUrl : DEFAULT_URL;
     }
 
-    /**
-     * Retrieve database user from environment variable DB_USER, or use default.
-     */
+    /** Retrieve DB_USER from the process environment or local .env. */
     private static String getUser() {
-        String envUser = System.getenv("DB_USER");
-        return envUser;
+        return getConfigValue("DB_USER");
     }
 
-    /**
-     * Retrieve database password from environment variable DB_PASSWORD.
-     * No password fallback is used; credentials must come from the environment.
-     */
+    /** Retrieve DB_PASSWORD from the process environment or local .env. */
     private static String getPassword() {
-        String envPass = System.getenv("DB_PASSWORD");
-        return envPass;
+        return getConfigValue("DB_PASSWORD");
+    }
+
+    private static String getConfigValue(String key) {
+        String processValue = System.getenv(key);
+        if (processValue != null && !processValue.isBlank()) {
+            return processValue.trim();
+        }
+
+        Path envFile = Path.of(".env");
+        if (!Files.isRegularFile(envFile)) return null;
+
+        try {
+            for (String line : Files.readAllLines(envFile)) {
+                String trimmed = line.trim();
+                if (trimmed.isEmpty() || trimmed.startsWith("#")) continue;
+                int separator = trimmed.indexOf('=');
+                if (separator <= 0 || !key.equals(trimmed.substring(0, separator).trim())) continue;
+                String value = trimmed.substring(separator + 1).trim();
+                if (value.length() >= 2 && value.startsWith("\"") && value.endsWith("\"")) {
+                    value = value.substring(1, value.length() - 1);
+                }
+                return value;
+            }
+        } catch (IOException ignored) {
+            // Missing/unreadable local configuration is handled as unavailable credentials.
+        }
+        return null;
+    }
+
+    /** Returns whether both database credential values are configured without exposing them. */
+    public static boolean hasConfiguredCredentials() {
+        String user = getUser();
+        String password = getPassword();
+        return user != null && !user.isBlank() && password != null && !password.isBlank();
     }
 
     /**
@@ -55,8 +83,8 @@ public class DBConnection {
 
             String user = getUser();
             String password = getPassword();
-            if (user == null || user.isBlank() || password == null || password.isBlank()) {
-                System.err.println("[DBConnection] DB_USER and DB_PASSWORD must be configured through environment variables.");
+            if (!hasConfiguredCredentials()) {
+                System.err.println("[DBConnection] DB_USER and DB_PASSWORD must be configured through environment variables or .env.");
                 return null;
             }
             Connection con = DriverManager.getConnection(getUrl(), user, password);

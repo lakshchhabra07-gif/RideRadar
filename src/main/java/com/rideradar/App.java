@@ -22,12 +22,16 @@ public class App {
         System.out.println("=================================================");
 
         // 1. Verify MySQL Database Connection (Preserved from original code)
-        Connection con = DBConnection.getConnection();
-
-        if (con != null) {
-            System.out.println("[App] MySQL Database Connected & Ready.");
-        } else {
-            System.out.println("[App] MySQL Database not reachable. Operating with in-memory fallbacks.");
+        // The startup probe is only a health check; do not retain a connection
+        // that the HTTP server does not own or need.
+        try (Connection con = DBConnection.getConnection()) {
+            if (con != null) {
+                System.out.println("[App] MySQL Database Connected & Ready.");
+            } else {
+                System.out.println("[App] MySQL Database not reachable. Operating with in-memory fallbacks.");
+            }
+        } catch (java.sql.SQLException e) {
+            System.err.println("[App] Database health check could not be closed cleanly: " + e.getMessage());
         }
 
         // 2. Determine active server port (default 8081, overridable by PORT env var)

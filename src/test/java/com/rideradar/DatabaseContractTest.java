@@ -5,10 +5,14 @@ import static org.junit.Assert.assertTrue;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
 
 import org.junit.Test;
 
 import com.rideradar.model.RideSearch;
+import com.rideradar.config.DBConnection;
+import com.rideradar.config.DatabaseInitializer;
 import com.rideradar.service.FareService;
 
 /** Regression coverage for the non-destructive schema and offline persistence contract. */
@@ -26,9 +30,30 @@ public class DatabaseContractTest {
 
     @Test
     public void databaseUnavailableDoesNotInventAReservableSearchId() throws Exception {
-        FareService service = new FareService();
-        RideSearch result = service.compareFares(null, "Connaught Place", "Noida", 10.0, "BIKE", 1.0);
-        assertTrue(result.getSearchId() == 0);
-        assertFalse(result.getEstimates().isEmpty());
+        boolean databaseAvailable = DBConnection.testConnection();
+        if (databaseAvailable) {
+            DatabaseInitializer.initializeOrThrow();
+        }
+        RideSearch result = new FareService().compareFares(null, "Connaught Place", "Noida", 10.0, "BIKE", 1.0);
+        try {
+            if (databaseAvailable) {
+                assertTrue("A persisted search must have a generated ID.", result.getSearchId() > 0);
+            } else {
+                assertTrue("Offline fallback must not invent a database ID.", result.getSearchId() == 0);
+            }
+            assertFalse(result.getEstimates().isEmpty());
+        } finally {
+            if (databaseAvailable && result.getSearchId() > 0) {
+                deleteCreatedSearch(result.getSearchId());
+            }
+        }
+    }
+
+    private static void deleteCreatedSearch(int searchId) throws Exception {
+        try (Connection connection = DBConnection.getConnection();
+             PreparedStatement statement = connection.prepareStatement("DELETE FROM ride_searches WHERE search_id = ?")) {
+            statement.setInt(1, searchId);
+            statement.executeUpdate();
+        }
     }
 }

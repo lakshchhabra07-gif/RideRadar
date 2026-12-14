@@ -32,9 +32,8 @@ public class FareDAO {
 
         List<FareEstimate> fares = new ArrayList<>();
 
-        String sql = "SELECT rp.provider_name, fe.base_fare, " +
-                     "fe.surge_multiplier, fe.total_fare, " +
-                     "fe.estimated_time_min " +
+        String sql = "SELECT fe.provider_id, rp.provider_name, fe.vehicle_type, fe.base_fare, " +
+                     "fe.surge_multiplier, fe.total_fare, fe.estimated_time_min " +
                      "FROM fare_estimates fe " +
                      "JOIN ride_providers rp " +
                      "ON fe.provider_id = rp.provider_id " +
@@ -55,6 +54,9 @@ public class FareDAO {
                     rs.getDouble("total_fare"),
                     rs.getInt("estimated_time_min")
                 );
+                // Preserve metadata stored by the detailed fare persistence path.
+                fare.setProviderId(rs.getInt("provider_id"));
+                fare.setVehicleType(rs.getString("vehicle_type"));
 
                 fares.add(fare);
                 }

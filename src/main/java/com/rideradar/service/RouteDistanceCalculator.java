@@ -171,7 +171,9 @@ public class RouteDistanceCalculator {
     private static double estimateFallbackUrbanDistance(String p, String d) {
         // Enforce symmetry
         String sortedPair = (p.compareTo(d) < 0) ? p + "|" + d : d + "|" + p;
-        int hash = Math.abs(sortedPair.hashCode());
+        // floorMod handles Integer.MIN_VALUE safely; Math.abs(MIN_VALUE)
+        // remains negative and could otherwise produce a negative distance.
+        int hash = Math.floorMod(sortedPair.hashCode(), 100);
 
         // Urban trip distribution: 5.5 km to 24.5 km with 0.5 km precision
         double baseKm = 5.5;

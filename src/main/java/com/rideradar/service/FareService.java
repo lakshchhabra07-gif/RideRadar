@@ -77,6 +77,12 @@ public class FareService {
         if (pickup.trim().equalsIgnoreCase(drop.trim())) {
             throw new ValidationException("Pickup and drop locations cannot be the same.");
         }
+        if (!Double.isFinite(distanceKm) || distanceKm < 0.0) {
+            throw new ValidationException("Distance must be a finite, non-negative number.");
+        }
+        if (!Double.isFinite(customSurge) || (customSurge != 0.0 && (customSurge < 1.0 || customSurge > 2.5))) {
+            throw new ValidationException("Surge multiplier must be 0 (automatic) or between 1.0 and 2.5.");
+        }
 
         // 1. Determine distance and travel duration
         boolean isUserDistance = false;

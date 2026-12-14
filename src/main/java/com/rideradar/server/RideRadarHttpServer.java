@@ -290,6 +290,13 @@ public class RideRadarHttpServer {
                     handleCollection(exchange, authUser.getUserId());
                     return;
                 }
+                if ("/check".equals(suffix) && "GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+                    Map<String, String> query = parseQuery(exchange.getRequestURI().getRawQuery());
+                    boolean isFavourite = favouriteRouteService.isFavouriteRoute(
+                            authUser.getUserId(), query.get("source"), query.get("destination"));
+                    HttpHelper.sendJsonResponse(exchange, 200, Map.of("isFavourite", isFavourite));
+                    return;
+                }
                 int favouriteId = Integer.parseInt(suffix.substring(1));
                 if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) {
                     com.rideradar.model.FavouriteRoute route = favouriteRouteService.getFavouriteRoute(authUser.getUserId(), favouriteId);
@@ -327,6 +334,19 @@ public class RideRadarHttpServer {
             } else {
                 HttpHelper.sendError(exchange, 405, "Method Not Allowed");
             }
+        }
+
+        private Map<String, String> parseQuery(String rawQuery) {
+            Map<String, String> values = new HashMap<>();
+            if (rawQuery == null || rawQuery.isBlank()) return values;
+            for (String pair : rawQuery.split("&")) {
+                String[] parts = pair.split("=", 2);
+                if (parts.length == 2) {
+                    values.put(java.net.URLDecoder.decode(parts[0], StandardCharsets.UTF_8),
+                            java.net.URLDecoder.decode(parts[1], StandardCharsets.UTF_8));
+                }
+            }
+            return values;
         }
     }
 
