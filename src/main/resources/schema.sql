@@ -58,6 +58,17 @@ CREATE TABLE IF NOT EXISTS fare_estimates (
     INDEX idx_fare_estimates_search_id (search_id)
 );
 
+CREATE TABLE IF NOT EXISTS favourite_routes (
+    favourite_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    source VARCHAR(255) NOT NULL,
+    destination VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT uq_favourite_route_user UNIQUE (user_id, source, destination),
+    CONSTRAINT fk_favourite_routes_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE,
+    INDEX idx_favourite_routes_user_id (user_id)
+);
+
 -- Seed Initial Default Providers (using INSERT IGNORE to preserve existing data)
 INSERT IGNORE INTO ride_providers (provider_id, provider_name, rating, base_fare, per_km_rate, per_min_rate)
 VALUES 

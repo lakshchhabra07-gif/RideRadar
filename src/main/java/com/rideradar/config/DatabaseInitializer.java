@@ -45,6 +45,14 @@ public class DatabaseInitializer {
      * current DAOs. Existing rows are retained; no table is dropped.
      */
     private static void alignExistingSchema(Connection conn, Statement stmt) throws Exception {
+        stmt.executeUpdate("CREATE TABLE IF NOT EXISTS favourite_routes (" +
+                "favourite_id INT AUTO_INCREMENT PRIMARY KEY, " +
+                "user_id INT NOT NULL, source VARCHAR(255) NOT NULL, destination VARCHAR(255) NOT NULL, " +
+                "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP, " +
+                "CONSTRAINT uq_favourite_route_user UNIQUE (user_id, source, destination), " +
+                "CONSTRAINT fk_favourite_routes_user FOREIGN KEY (user_id) REFERENCES users(user_id) ON DELETE CASCADE, " +
+                "INDEX idx_favourite_routes_user_id (user_id))");
+
         if (!hasColumn(conn.getMetaData(), "ride_providers", "description")) {
             stmt.executeUpdate("ALTER TABLE ride_providers ADD COLUMN description VARCHAR(255) NULL");
             if (hasColumn(conn.getMetaData(), "ride_providers", "logo_url")) {

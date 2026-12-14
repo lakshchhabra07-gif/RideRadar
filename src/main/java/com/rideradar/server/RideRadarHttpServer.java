@@ -19,10 +19,13 @@ import com.rideradar.config.AppConfig;
 import com.rideradar.config.DBConnection;
 import com.rideradar.config.DatabaseInitializer;
 import com.rideradar.dao.ProviderDAO;
+import com.rideradar.exception.DatabaseException;
+import com.rideradar.exception.ValidationException;
 import com.rideradar.model.RideProvider;
 import com.rideradar.model.RideSearch;
 import com.rideradar.model.User;
 import com.rideradar.service.FareService;
+import com.rideradar.service.FavouriteRouteService;
 import com.rideradar.service.UserService;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpHandler;
@@ -47,6 +50,7 @@ public class RideRadarHttpServer {
     private ExecutorService executor;
     private final FareService fareService;
     private final UserService userService;
+    private final FavouriteRouteService favouriteRouteService;
     private final ProviderDAO providerDAO;
     private volatile boolean isRunning = false;
 
@@ -54,6 +58,7 @@ public class RideRadarHttpServer {
         this.port = port;
         this.fareService = new FareService();
         this.userService = new UserService();
+        this.favouriteRouteService = new FavouriteRouteService();
         this.providerDAO = new ProviderDAO();
     }
 
@@ -86,6 +91,7 @@ public class RideRadarHttpServer {
         server.createContext("/api/providers", new ProvidersHandler());
         server.createContext("/api/compare", new CompareHandler());
         server.createContext("/api/history", new HistoryHandler());
+        server.createContext("/api/favourites", new FavouriteRoutesHandler());
         server.createContext("/api/auth/register", new RegisterHandler());
         server.createContext("/api/auth/login", new LoginHandler());
         server.createContext("/api/auth/logout", new LogoutHandler());
@@ -263,6 +269,64 @@ public class RideRadarHttpServer {
 
             List<RideSearch> history = fareService.getRecentSearches(authUser.getUserId(), 15);
             HttpHelper.sendJsonResponse(exchange, 200, history);
+        }
+    }
+
+    /** Authenticated favourite-route CRUD and reuse endpoint: /api/favourites. */
+    private class FavouriteRoutesHandler implements HttpHandler {
+        @Override
+        public void handle(HttpExchange exchange) throws IOException {
+            if (HttpHelper.handleOptions(exchange)) return;
+            User authUser = resolveAuthenticatedUser(exchange);
+            if (authUser == null) {
+                HttpHelper.sendError(exchange, 401, "Authentication required to access favourite routes.");
+                return;
+            }
+
+            String path = exchange.getRequestURI().getPath();
+            String suffix = path.substring("/api/favourites".length());
+            try {
+                if (suffix.isEmpty() || "/".equals(suffix)) {
+                    handleCollection(exchange, authUser.getUserId());
+                    return;
+                }
+                int favouriteId = Integer.parseInt(suffix.substring(1));
+                if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+                    com.rideradar.model.FavouriteRoute route = favouriteRouteService.getFavouriteRoute(authUser.getUserId(), favouriteId);
+                    if (route == null) HttpHelper.sendError(exchange, 404, "Favourite route not found.");
+                    else HttpHelper.sendJsonResponse(exchange, 200, route);
+                } else if ("DELETE".equalsIgnoreCase(exchange.getRequestMethod())) {
+                    if (!favouriteRouteService.removeFavouriteRoute(authUser.getUserId(), favouriteId)) {
+                        HttpHelper.sendError(exchange, 404, "Favourite route not found.");
+                    } else {
+                        HttpHelper.sendJsonResponse(exchange, 200, Map.of("success", true));
+                    }
+                } else {
+                    HttpHelper.sendError(exchange, 405, "Method Not Allowed");
+                }
+            } catch (NumberFormatException e) {
+                HttpHelper.sendError(exchange, 400, "Favourite route ID must be a number.");
+            } catch (ValidationException e) {
+                HttpHelper.sendError(exchange, 400, e.getMessage());
+            } catch (DatabaseException e) {
+                HttpHelper.sendError(exchange, 500, e.getMessage());
+            } catch (Exception e) {
+                HttpHelper.sendError(exchange, 500, "Unable to process favourite route request.");
+            }
+        }
+
+        private void handleCollection(HttpExchange exchange, int userId) throws IOException, ValidationException {
+            if ("GET".equalsIgnoreCase(exchange.getRequestMethod())) {
+                HttpHelper.sendJsonResponse(exchange, 200, favouriteRouteService.getFavouriteRoutes(userId));
+            } else if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+                String body = HttpHelper.readRequestBody(exchange);
+                JsonObject json = JsonParser.parseString(body).getAsJsonObject();
+                String source = json.has("source") ? json.get("source").getAsString() : "";
+                String destination = json.has("destination") ? json.get("destination").getAsString() : "";
+                HttpHelper.sendJsonResponse(exchange, 201, favouriteRouteService.addFavouriteRoute(userId, source, destination));
+            } else {
+                HttpHelper.sendError(exchange, 405, "Method Not Allowed");
+            }
         }
     }
 
